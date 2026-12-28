@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0b1320">
+  <title>Frost Leaf Zen</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1424'/%3E%3Cpath d='M16 4C10 10 8 18 16 28C24 18 22 10 16 4Z' fill='%2338bdf8' stroke='%23e0f2fe' stroke-width='1.5'/%3E%3Cline x1='16' y1='7' x2='16' y2='26' stroke='%23ffffff' stroke-width='1.2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Full-screen 2D Frosted-Leaf Stained-Glass Canvas -->
+  <main id="game-stage" class="game-stage" aria-label="Frost Leaf Zen Stained-Glass Window">
+    <canvas id="frost-canvas"></canvas>
+
+    <!-- Top Minimal Frosted HUD (leaves right edge clear for pull-cord) -->
+    <header id="top-hud" class="top-hud hidden" aria-label="Game controls">
+      <div class="hud-left">
+        <div class="mode-toggle glass-pill" role="tablist" aria-label="Game Mode">
+          <button id="btn-mode-zen" class="mode-btn active" role="tab" aria-selected="true" data-mode="zen">Zen</button>
+          <button id="btn-mode-rush" class="mode-btn" role="tab" aria-selected="false" data-mode="rush">Rush</button>
+        </div>
+
+        <!-- Zen Mode Stats -->
+        <div id="zen-stats" class="hud-stats glass-pill" aria-live="polite">
+          <span class="stat-dot" aria-hidden="true"></span>
+          <span id="zen-progress-text" class="mono-num">0 / 0</span>
+        </div>
+
+        <!-- Rush Mode Stats -->
+        <div id="rush-stats" class="hud-stats rush-stats glass-pill hidden" aria-live="polite">
+          <div class="rush-metric">
+            <span class="metric-label">SCORE</span>
+            <span id="rush-score" class="metric-val mono-num">0</span>
+          </div>
+          <div class="rush-divider" aria-hidden="true"></div>
+          <div class="rush-metric timer-metric">
+            <span class="metric-label">TIME</span>
+            <span id="rush-timer" class="metric-val mono-num">30.0s</span>
+          </div>
+          <div class="rush-divider" aria-hidden="true"></div>
+          <div class="rush-metric combo-metric">
+            <span class="metric-label">COMBO</span>
+            <span id="rush-combo" class="metric-val mono-num">x1</span>
+          </div>
+          <div class="rush-divider hide-xs" aria-hidden="true"></div>
+          <div class="rush-metric hide-xs">
+            <span class="metric-label">BEST</span>
+            <span id="rush-best" class="metric-val mono-num">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-save" class="icon-btn glass-pill" title="Save stained-glass snapshot" aria-label="Save snapshot">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+        </button>
+        <button id="btn-mute" class="icon-btn glass-pill" title="Mute or unmute audio" aria-label="Toggle mute" aria-pressed="false">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Zen Completion Gentle Toast Banner -->
+    <aside id="zen-complete-banner" class="zen-banner glass-panel hidden" role="status" aria-live="polite">
+      <div class="zen-banner-text">
+        <span class="zen-banner-title">Window Illuminated! ✨</span>
+        <span class="zen-banner-sub">Every frosted leaf is glowing</span>
+      </div>
+      <div class="zen-banner-actions">
+        <button id="btn-zen-save" class="pill-action primary">Save</button>
+        <button id="btn-zen-new" class="pill-action">New Canvas</button>
+        <button id="btn-zen-dismiss" class="pill-dismiss" aria-label="Dismiss">&times;</button>
+      </div>
+    </aside>
+
+    <!-- Subtle Transient Toast (e.g. Snapshot Saved) -->
+    <div id="toast-msg" class="toast-msg glass-pill hidden" role="status" aria-live="polite"></div>
+
+    <!-- Bottom Jewel-Tone Color Palette Bar -->
+    <nav id="palette-bar" class="palette-bar glass-pill hidden" aria-label="Jewel-tone color palette">
+      <button class="swatch swatch-rainbow active" data-color="rainbow" title="Auto-Rainbow" aria-label="Auto-Rainbow" aria-pressed="true">
+        <span class="swatch-sparkle" aria-hidden="true">✦</span>
+      </button>
+      <button class="swatch" data-color="#f5b731" style="--swatch-color: #f5b731;" title="Amber Gold" aria-label="Amber Gold" aria-pressed="false"></button>
+      <button class="swatch" data-color="#ef4444" style="--swatch-color: #ef4444;" title="Ruby" aria-label="Ruby" aria-pressed="false"></button>
+      <button class="swatch" data-color="#3b82f6" style="--swatch-color: #3b82f6;" title="Sapphire" aria-label="Sapphire" aria-pressed="false"></button>
+      <button class="swatch" data-color="#10b981" style="--swatch-color: #10b981;" title="Emerald" aria-label="Emerald" aria-pressed="false"></button>
+      <button class="swatch" data-color="#a855f7" style="--swatch-color: #a855f7;" title="Amethyst" aria-label="Amethyst" aria-pressed="false"></button>
+      <button class="swatch" data-color="#ec4899" style="--swatch-color: #ec4899;" title="Rose" aria-label="Rose" aria-pressed="false"></button>
+      <button class="swatch" data-color="#06b6d4" style="--swatch-color: #06b6d4;" title="Frost Cyan" aria-label="Frost Cyan" aria-pressed="false"></button>
+    </nav>
+
+    <!-- Competitive Rush Results Modal -->
+    <div id="rush-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rush-modal-title">
+      <div class="rush-modal-card glass-panel">
+        <div id="rush-new-best-badge" class="new-best-badge hidden">★ NEW BEST! ★</div>
+        <h2 id="rush-modal-title" class="rush-modal-title">RUSH COMPLETE</h2>
+        <div class="rush-score-big mono-num" id="modal-final-score">0</div>
+        <div class="rush-modal-grid">
+          <div class="modal-stat">
+            <span class="modal-stat-label">BEST SCORE</span>
+            <span id="modal-best-score" class="modal-stat-val mono-num">0</span>
+          </div>
+          <div class="modal-stat">
+            <span class="modal-stat-label">LEAVES LIT</span>
+            <span id="modal-leaves-lit" class="modal-stat-val mono-num">0</span>
+          </div>
+        </div>
+        <div class="rush-modal-actions">
+          <button id="btn-rush-again" class="modal-btn primary">Play Again</button>
+          <button id="btn-rush-zen" class="modal-btn secondary">Back to Zen</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Camera-Roll Fakeout Overlay (100% authentic phone photo viewer, zero game HUD) -->
+  <section id="camera-roll-overlay" class="camera-roll-overlay" aria-label="Photo">
+    <div class="photo-top-bar" aria-hidden="true">
+      <div class="photo-back">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+      </div>
+      <div class="photo-meta">
+        <span class="photo-date">Dec 24</span>
+        <span class="photo-time">4:18 PM</span>
+      </div>
+      <div class="photo-edit">Edit</div>
+    </div>
+
+    <div class="photo-viewport">
+      <img id="fakeout-photo" src="assets/window-photo.jpg" alt="Frosted winter window" draggable="false">
+    </div>
+
+    <div class="photo-bottom-bar" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+        <polyline points="16 6 12 2 8 6"/>
+        <line x1="12" y1="2" x2="12" y2="15"/>
+      </svg>
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+      </svg>
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="16" x2="12" y2="12"/>
+        <line x1="12" y1="8" x2="12.01" y2="8"/>
+      </svg>
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="3 6 5 6 21 6"/>
+        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- Sibling Worker Modules + Main Orchestrator -->
+  <script src="js/leaves.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/pullcord.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
