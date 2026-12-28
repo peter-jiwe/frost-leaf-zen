@@ -17,8 +17,8 @@
 
   const ZEN_THEMES = [
     { id: 'frost', name: 'Morning Frost', shortName: 'Frost', icon: '❄️' },
-    { id: 'sunset', name: 'Sunset Amber', shortName: 'Sunset', icon: '🌅' },
-    { id: 'aurora', name: 'Midnight Aurora', shortName: 'Aurora', icon: '🌌' },
+    { id: 'dusk', name: 'Winter Dusk', shortName: 'Dusk', icon: '🔮' },
+    { id: 'aurora', name: 'Midnight Frost', shortName: 'Midnight', icon: '🌌' },
   ];
 
   const COMMUNITY_LADDER = [
@@ -141,6 +141,7 @@
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
   let hasEnteredGame = false;
+  let pendingRevealMode = 'zen'; // 'zen' | 'rush'
   let mode = 'zen'; // 'zen' | 'rush'
   let currentTheme = loadSavedTheme();
   let selectedColor = 'rainbow'; // 'rainbow' or hex string
@@ -207,14 +208,21 @@
     }
   }
 
+  function normalizeThemeId(themeId) {
+    if (themeId === 'sunset') return 'dusk';
+    if (ZEN_THEMES.some((t) => t.id === themeId)) return themeId;
+    return 'frost';
+  }
+
   function getThemeMeta(themeId) {
-    return ZEN_THEMES.find((t) => t.id === themeId) || ZEN_THEMES[0];
+    const normalized = normalizeThemeId(themeId);
+    return ZEN_THEMES.find((t) => t.id === normalized) || ZEN_THEMES[0];
   }
 
   function loadSavedTheme() {
     try {
       const raw = window.localStorage.getItem(STORAGE_THEME_KEY);
-      if (ZEN_THEMES.some((t) => t.id === raw)) return raw;
+      if (raw) return normalizeThemeId(raw);
     } catch (_err) {
       // Ignore storage errors
     }
@@ -517,7 +525,13 @@
 
     if (announce) {
       showToast(`${meta.icon} ${meta.name}`);
-      spawnPixelSparkles(width * 0.5, height * 0.16, currentTheme === 'sunset' ? '#f5b731' : currentTheme === 'aurora' ? '#34d399' : '#7dd3fc', 10, false);
+      spawnPixelSparkles(
+        width * 0.5,
+        height * 0.16,
+        currentTheme === 'dusk' ? '#c4b5fd' : currentTheme === 'aurora' ? '#34d399' : '#7dd3fc',
+        10,
+        false
+      );
     }
   }
 
@@ -627,6 +641,9 @@
     if (hasEnteredGame) return;
     hasEnteredGame = true;
 
+    const targetMode = pendingRevealMode;
+    pendingRevealMode = 'zen';
+
     const audio = getAudioAPI();
     if (audio) {
       if (typeof audio.unlock === 'function') audio.unlock();
@@ -638,8 +655,16 @@
     cameraOverlay.classList.add('dissolving');
     revealHudAndPalette();
 
+    if (targetMode === 'rush') {
+      startRushRound();
+    } else {
+      switchToZenMode();
+    }
+
     setTimeout(() => {
-      cameraOverlay.classList.add('hidden');
+      if (hasEnteredGame) {
+        cameraOverlay.classList.add('hidden');
+      }
     }, 660);
   }
 
@@ -665,8 +690,8 @@
     const sharedLeaves = Number.isFinite(rawLeaves) && rawLeaves >= 0 ? rawLeaves : 0;
     const sharedThemeParam = params.get('theme');
 
-    if (sharedThemeParam && ZEN_THEMES.some((t) => t.id === sharedThemeParam)) {
-      applyTheme(sharedThemeParam, false);
+    if (sharedThemeParam) {
+      applyTheme(normalizeThemeId(sharedThemeParam), false);
     }
 
     // Save challenger's score into local leaderboard so viewer can outrank them
@@ -674,7 +699,7 @@
     const rankInfo = computeRank(rawScore, entry.id);
     const themeMeta = getThemeMeta(currentTheme);
 
-    // Bypass Camera-Roll Fakeout and reveal the themed 2D frosted window underneath
+    // Show the themed 2D frosted window behind the Shared Score Card
     hasEnteredGame = true;
     cameraOverlay.classList.add('hidden');
     gameStage.classList.add('revealed');
@@ -691,24 +716,22 @@
     return true;
   }
 
-  function startFromSharedCard(startRush) {
+  function startFromSharedCard(targetMode) {
     clearShareQueryParams();
     sharedScoreModal.classList.add('hidden');
-    revealHudAndPalette();
 
-    const audio = getAudioAPI();
-    if (audio) {
-      if (typeof audio.unlock === 'function') audio.unlock();
-      if (typeof audio.setTheme === 'function') audio.setTheme(currentTheme);
-      if (typeof audio.startZenMusic === 'function') audio.startZenMusic();
-    }
+    // Stage the signature Camera-Roll Fakeout window photo so tapping it starts Rush or Zen
+    pendingRevealMode = targetMode === 'rush' ? 'rush' : 'zen';
+    hasEnteredGame = false;
+    clearAllLeavesImmediate();
 
-    if (startRush) {
-      startRushRound();
-    } else {
-      clearAllLeavesImmediate();
-      switchToZenMode();
-    }
+    topHud.classList.remove('visible');
+    topHud.classList.add('hidden');
+    paletteBar.classList.remove('visible');
+    paletteBar.classList.add('hidden');
+    gameStage.classList.remove('revealed');
+
+    cameraOverlay.classList.remove('hidden', 'dissolving');
   }
 
   // =========================================================================
@@ -1667,12 +1690,12 @@
     btnRushAgain.addEventListener('click', startRushRound);
     btnRushZen.addEventListener('click', switchToZenMode);
 
-    // Incoming Shared Score Card actions
+    // Incoming Shared Score Card actions -> Photo Fakeout -> Tap to Start Rush / Zen
     if (btnSharedNewGame) {
-      btnSharedNewGame.addEventListener('click', () => startFromSharedCard(false));
+      btnSharedNewGame.addEventListener('click', () => startFromSharedCard('zen'));
     }
     if (btnSharedChallenge) {
-      btnSharedChallenge.addEventListener('click', () => startFromSharedCard(true));
+      btnSharedChallenge.addEventListener('click', () => startFromSharedCard('rush'));
     }
 
     window.addEventListener('resize', handleResize);

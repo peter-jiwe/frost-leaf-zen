@@ -383,13 +383,13 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Zen Themes ('frost' | 'sunset' | 'aurora')
+  // Zen Themes ('frost' | 'dusk' | 'aurora')
   // ---------------------------------------------------------------------------
 
   const THEMES = [
     { id: 'frost', name: 'Morning Frost', icon: '❄️' },
-    { id: 'sunset', name: 'Sunset Amber', icon: '🌅' },
-    { id: 'aurora', name: 'Midnight Aurora', icon: '🌌' }
+    { id: 'dusk', name: 'Winter Dusk', icon: '🔮' },
+    { id: 'aurora', name: 'Midnight Frost', icon: '🌌' }
   ];
 
   const THEME_MAP = {
@@ -421,6 +421,7 @@
         [0.65, 'rgba(255, 255, 255, 0.04)'],
         [1.0, 'rgba(255, 255, 255, 0)']
       ],
+      extraFrostGrain: false,
       decoRgb: '255, 255, 255',
       decoFloretAlpha: 0.66,
       decoCenterAlpha: 0.45,
@@ -447,114 +448,116 @@
       leafUncoloredSprigVeins: 'rgba(255, 255, 255, 0.72)',
       leafColoredHaloBoost: 0
     },
-    sunset: {
+    dusk: {
       baseStops: [
-        [0.0, '#f5d9c3'],
-        [0.30, '#e8beaa'],
-        [0.64, '#d39c98'],
-        [1.0, '#b37c86']
+        [0.0, '#cfcfe6'],
+        [0.30, '#bebdd9'],
+        [0.64, '#9fa1c4'],
+        [1.0, '#8286ac']
       ],
       bloom1: {
-        x0: 0.60, y0: 0.15, x1: 0.54, y1: 0.25, rScale: 0.82,
+        x0: 0.58, y0: 0.16, x1: 0.52, y1: 0.24, rScale: 0.80,
         stops: [
-          [0.0, 'rgba(255, 240, 202, 0.68)'],
-          [0.40, 'rgba(255, 210, 168, 0.30)'],
-          [1.0, 'rgba(220, 152, 146, 0)']
+          [0.0, 'rgba(244, 242, 255, 0.56)'],
+          [0.40, 'rgba(218, 216, 246, 0.26)'],
+          [1.0, 'rgba(156, 160, 206, 0)']
         ]
       },
       bloom2: {
         x: 0.16, y: 0.84, rScale: 0.58,
         stops: [
-          [0.0, 'rgba(154, 92, 118, 0.28)'],
-          [1.0, 'rgba(154, 92, 118, 0)']
+          [0.0, 'rgba(94, 96, 148, 0.28)'],
+          [1.0, 'rgba(94, 96, 148, 0)']
         ]
       },
       sheenStops: [
-        [0.0, 'rgba(255, 244, 224, 0)'],
-        [0.45, 'rgba(255, 242, 214, 0.17)'],
-        [0.68, 'rgba(255, 224, 200, 0.05)'],
-        [1.0, 'rgba(255, 244, 224, 0)']
+        [0.0, 'rgba(245, 242, 255, 0)'],
+        [0.45, 'rgba(244, 240, 255, 0.15)'],
+        [0.66, 'rgba(226, 224, 252, 0.05)'],
+        [1.0, 'rgba(245, 242, 255, 0)']
       ],
-      decoRgb: '255, 249, 238',
-      decoFloretAlpha: 0.70,
-      decoCenterAlpha: 0.48,
+      extraFrostGrain: false,
+      decoRgb: '255, 255, 255',
+      decoFloretAlpha: 0.68,
+      decoCenterAlpha: 0.46,
       vignetteStops: [
-        [0.0, 'rgba(98, 56, 68, 0)'],
-        [1.0, 'rgba(92, 50, 64, 0.26)']
+        [0.0, 'rgba(54, 52, 88, 0)'],
+        [1.0, 'rgba(48, 46, 82, 0.28)']
       ],
-      bevelShadow: 'rgba(94, 52, 62, 0.28)',
-      bevelHighlight: 'rgba(255, 248, 234, 0.56)',
-      bevelGroove: 'rgba(126, 78, 86, 0.22)',
+      bevelShadow: 'rgba(50, 48, 84, 0.30)',
+      bevelHighlight: 'rgba(255, 255, 255, 0.54)',
+      bevelGroove: 'rgba(96, 94, 138, 0.24)',
       causticStops: [
-        [0.0, 'rgba(255, 238, 204, 0.11)'],
-        [0.6, 'rgba(255, 220, 186, 0.04)'],
-        [1.0, 'rgba(255, 238, 204, 0)']
+        [0.0, 'rgba(244, 240, 255, 0.10)'],
+        [0.6, 'rgba(224, 220, 255, 0.03)'],
+        [1.0, 'rgba(244, 240, 255, 0)']
       ],
       leafUncoloredFill: [
-        'rgba(255, 250, 240, 0.24)',
-        'rgba(255, 246, 234, 0.14)',
-        'rgba(255, 240, 228, 0.20)'
+        'rgba(255, 255, 255, 0.20)',
+        'rgba(246, 246, 255, 0.11)',
+        'rgba(238, 240, 255, 0.17)'
       ],
-      leafUncoloredOutline: 'rgba(255, 250, 242, 0.92)',
-      leafUncoloredStem: 'rgba(255, 249, 240, 0.86)',
-      leafUncoloredVeins: 'rgba(255, 248, 238, 0.78)',
-      leafUncoloredSprigVeins: 'rgba(255, 248, 238, 0.75)',
-      leafColoredHaloBoost: 0.04
+      leafUncoloredOutline: 'rgba(255, 255, 255, 0.91)',
+      leafUncoloredStem: 'rgba(255, 255, 255, 0.86)',
+      leafUncoloredVeins: 'rgba(255, 255, 255, 0.77)',
+      leafUncoloredSprigVeins: 'rgba(255, 255, 255, 0.74)',
+      leafColoredHaloBoost: 0.08
     },
     aurora: {
       baseStops: [
-        [0.0, '#131f38'],
-        [0.32, '#172c48'],
-        [0.66, '#13324a'],
-        [1.0, '#0e2236']
+        [0.0, '#21334c'],
+        [0.32, '#243d57'],
+        [0.66, '#1d394e'],
+        [1.0, '#152a3d']
       ],
       bloom1: {
-        x0: 0.64, y0: 0.16, x1: 0.58, y1: 0.26, rScale: 0.76,
+        x0: 0.62, y0: 0.16, x1: 0.56, y1: 0.26, rScale: 0.78,
         stops: [
-          [0.0, 'rgba(92, 242, 206, 0.26)'],
-          [0.42, 'rgba(56, 194, 188, 0.12)'],
-          [1.0, 'rgba(24, 62, 92, 0)']
+          [0.0, 'rgba(146, 244, 228, 0.28)'],
+          [0.42, 'rgba(92, 204, 206, 0.14)'],
+          [1.0, 'rgba(30, 68, 96, 0)']
         ]
       },
       bloom2: {
-        x: 0.22, y: 0.28, rScale: 0.62,
+        x: 0.20, y: 0.28, rScale: 0.62,
         stops: [
-          [0.0, 'rgba(156, 114, 255, 0.24)'],
-          [0.5, 'rgba(112, 86, 214, 0.09)'],
-          [1.0, 'rgba(42, 34, 96, 0)']
+          [0.0, 'rgba(164, 152, 248, 0.24)'],
+          [0.5, 'rgba(116, 110, 210, 0.10)'],
+          [1.0, 'rgba(36, 42, 88, 0)']
         ]
       },
       sheenStops: [
-        [0.0, 'rgba(130, 255, 230, 0)'],
-        [0.38, 'rgba(128, 248, 224, 0.10)'],
-        [0.64, 'rgba(174, 140, 255, 0.08)'],
-        [1.0, 'rgba(130, 255, 230, 0)']
+        [0.0, 'rgba(210, 244, 255, 0)'],
+        [0.38, 'rgba(206, 244, 255, 0.13)'],
+        [0.64, 'rgba(176, 228, 252, 0.08)'],
+        [1.0, 'rgba(210, 244, 255, 0)']
       ],
-      decoRgb: '230, 246, 255',
-      decoFloretAlpha: 0.62,
-      decoCenterAlpha: 0.44,
+      extraFrostGrain: true,
+      decoRgb: '238, 250, 255',
+      decoFloretAlpha: 0.70,
+      decoCenterAlpha: 0.48,
       vignetteStops: [
-        [0.0, 'rgba(6, 10, 24, 0)'],
-        [1.0, 'rgba(6, 10, 24, 0.42)']
+        [0.0, 'rgba(8, 16, 30, 0)'],
+        [1.0, 'rgba(8, 16, 30, 0.42)']
       ],
-      bevelShadow: 'rgba(4, 8, 18, 0.46)',
-      bevelHighlight: 'rgba(208, 238, 255, 0.34)',
-      bevelGroove: 'rgba(108, 184, 210, 0.18)',
+      bevelShadow: 'rgba(6, 12, 24, 0.46)',
+      bevelHighlight: 'rgba(220, 244, 255, 0.44)',
+      bevelGroove: 'rgba(130, 198, 222, 0.22)',
       causticStops: [
-        [0.0, 'rgba(128, 248, 224, 0.09)'],
-        [0.55, 'rgba(166, 138, 255, 0.04)'],
-        [1.0, 'rgba(128, 248, 224, 0)']
+        [0.0, 'rgba(166, 246, 236, 0.10)'],
+        [0.55, 'rgba(182, 168, 255, 0.04)'],
+        [1.0, 'rgba(166, 246, 236, 0)']
       ],
       leafUncoloredFill: [
-        'rgba(220, 244, 255, 0.12)',
-        'rgba(200, 232, 255, 0.06)',
-        'rgba(215, 240, 255, 0.10)'
+        'rgba(224, 244, 255, 0.15)',
+        'rgba(204, 234, 255, 0.08)',
+        'rgba(218, 242, 255, 0.12)'
       ],
-      leafUncoloredOutline: 'rgba(238, 249, 255, 0.88)',
-      leafUncoloredStem: 'rgba(232, 246, 255, 0.82)',
-      leafUncoloredVeins: 'rgba(218, 240, 255, 0.70)',
-      leafUncoloredSprigVeins: 'rgba(218, 240, 255, 0.68)',
-      leafColoredHaloBoost: 0.20
+      leafUncoloredOutline: 'rgba(244, 251, 255, 0.92)',
+      leafUncoloredStem: 'rgba(238, 248, 255, 0.86)',
+      leafUncoloredVeins: 'rgba(224, 242, 255, 0.76)',
+      leafUncoloredSprigVeins: 'rgba(224, 242, 255, 0.72)',
+      leafColoredHaloBoost: 0.22
     }
   };
 
@@ -565,8 +568,10 @@
   }
 
   function setTheme(themeId) {
-    if (THEME_MAP[themeId] && activeThemeId !== themeId) {
-      activeThemeId = themeId;
+    // Map legacy 'sunset' theme ID gracefully to 'dusk'
+    const normalized = themeId === 'sunset' ? 'dusk' : themeId;
+    if (THEME_MAP[normalized] && activeThemeId !== normalized) {
+      activeThemeId = normalized;
       bgCache.key = '';
     }
     return activeThemeId;
@@ -730,6 +735,12 @@
       ctx.save();
       ctx.fillStyle = pattern;
       ctx.fillRect(0, 0, width, height);
+      if (theme.extraFrostGrain) {
+        // Extra crisp frosted-crystal pass so Midnight Frost clearly reads as frosted glass
+        ctx.globalAlpha = 0.72;
+        ctx.translate(47, 31);
+        ctx.fillRect(-47, -31, width + 47, height + 31);
+      }
       ctx.restore();
     }
 
@@ -1031,18 +1042,18 @@
     ctx.lineJoin = 'round';
 
     // -------------------------------------------------------------------------
-    // A. Golden Bonus Beacon Halo (Competitive Rush mode)
+    // A. Golden Bonus Beacon Halo (Competitive Rush mode — high contrast on all 3 themes)
     // -------------------------------------------------------------------------
     if (isGolden) {
-      const pulse = 0.5 + 0.5 * Math.sin(t * 5.6 + (leaf.goldenPulse || 0) + leaf.seed * 6.28);
-      const haloR = Math.max(halfLen, halfWid) * (1.28 + pulse * 0.24);
-      const goldHalo = ctx.createRadialGradient(0, 0, halfWid * 0.2, 0, 0, haloR);
-      goldHalo.addColorStop(0.0, `rgba(255, 224, 110, ${(0.48 + pulse * 0.26).toFixed(3)})`);
-      goldHalo.addColorStop(0.55, `rgba(255, 198, 56, ${(0.22 + pulse * 0.16).toFixed(3)})`);
-      goldHalo.addColorStop(1.0, 'rgba(255, 185, 30, 0)');
+      const pulse = 0.5 + 0.5 * Math.sin(t * 5.8 + (leaf.goldenPulse || 0) + leaf.seed * 6.28);
+      const haloR = Math.max(halfLen, halfWid) * (1.36 + pulse * 0.28);
+      const goldHalo = ctx.createRadialGradient(0, 0, halfWid * 0.16, 0, 0, haloR);
+      goldHalo.addColorStop(0.0, `rgba(255, 232, 118, ${(0.62 + pulse * 0.26).toFixed(3)})`);
+      goldHalo.addColorStop(0.48, `rgba(255, 196, 36, ${(0.34 + pulse * 0.18).toFixed(3)})`);
+      goldHalo.addColorStop(1.0, 'rgba(255, 175, 10, 0)');
       ctx.fillStyle = goldHalo;
       ctx.beginPath();
-      ctx.ellipse(0, 0, halfLen * (1.38 + pulse * 0.18), halfWid * (1.75 + pulse * 0.22), 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, halfLen * (1.44 + pulse * 0.20), halfWid * (1.85 + pulse * 0.25), 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -1085,8 +1096,15 @@
       ctx.fill();
 
       if (isGolden) {
-        const pulse = 0.5 + 0.5 * Math.sin(t * 5.6 + (leaf.goldenPulse || 0));
-        ctx.fillStyle = `rgba(255, 224, 112, ${(0.20 + pulse * 0.16).toFixed(3)})`;
+        const pulse = 0.5 + 0.5 * Math.sin(t * 5.8 + (leaf.goldenPulse || 0));
+        const goldFill = ctx.createRadialGradient(
+          -halfLen * 0.1, -halfWid * 0.15, halfWid * 0.08,
+          0, 0, Math.max(halfLen, halfWid) * 1.05
+        );
+        goldFill.addColorStop(0.0, `rgba(255, 250, 206, ${(0.52 + pulse * 0.20).toFixed(3)})`);
+        goldFill.addColorStop(0.55, `rgba(255, 212, 68, ${(0.38 + pulse * 0.18).toFixed(3)})`);
+        goldFill.addColorStop(1.0, `rgba(240, 168, 18, ${(0.28 + pulse * 0.14).toFixed(3)})`);
+        ctx.fillStyle = goldFill;
         ctx.fill();
       }
     } else {
@@ -1194,24 +1212,33 @@
     }
 
     // -------------------------------------------------------------------------
-    // F. Golden Pulsing Outline & Sparkle Beacons
+    // F. Golden Pulsing Outline, White-Gold Inner Rim & Sparkle Beacons
     // -------------------------------------------------------------------------
     if (isGolden) {
-      const pulse = 0.5 + 0.5 * Math.sin(t * 5.6 + (leaf.goldenPulse || 0) + leaf.seed * 6.28);
+      const pulse = 0.5 + 0.5 * Math.sin(t * 5.8 + (leaf.goldenPulse || 0) + leaf.seed * 6.28);
       ctx.save();
       traceLeafSilhouette(ctx, leaf, halfLen, halfWid, bend, sprigLeaves);
-      ctx.strokeStyle = `rgba(255, 226, 108, ${(0.75 + pulse * 0.25).toFixed(3)})`;
-      ctx.lineWidth = (2.1 + pulse * 0.9) * lineScale;
-      ctx.shadowColor = 'rgba(255, 200, 48, 0.9)';
-      ctx.shadowBlur = 10 + pulse * 8;
+      // Vivid sunlit gold outer glow rim
+      ctx.strokeStyle = `rgba(255, 198, 36, ${(0.88 + pulse * 0.12).toFixed(3)})`;
+      ctx.lineWidth = (2.6 + pulse * 1.1) * lineScale;
+      ctx.shadowColor = 'rgba(255, 190, 20, 0.96)';
+      ctx.shadowBlur = 12 + pulse * 10;
+      ctx.stroke();
+
+      // Crisp luminous white-gold inner rim for instant readability on all 3 themes
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = `rgba(255, 252, 224, ${(0.86 + pulse * 0.14).toFixed(3)})`;
+      ctx.lineWidth = (1.15 + pulse * 0.35) * lineScale;
       ctx.stroke();
       ctx.restore();
 
-      // Twinkling golden 4-point beacon sparkles near the leaf tips
-      const sp1 = 0.45 + 0.55 * Math.sin(t * 7.2 + leaf.seed * 12);
-      const sp2 = 0.45 + 0.55 * Math.cos(t * 6.4 + leaf.seed * 9);
-      drawSparkleStar(ctx, halfLen * 0.88, -halfWid * 0.32, (4.5 + sp1 * 3.5) * lineScale, 0.95, '#fff5b8');
-      drawSparkleStar(ctx, -halfLen * 0.45, halfWid * 0.72, (3.4 + sp2 * 2.8) * lineScale, 0.85, '#ffd75e');
+      // Twinkling golden 4-point beacon sparkles around the leaf
+      const sp1 = 0.45 + 0.55 * Math.sin(t * 7.4 + leaf.seed * 12);
+      const sp2 = 0.45 + 0.55 * Math.cos(t * 6.6 + leaf.seed * 9);
+      const sp3 = 0.45 + 0.55 * Math.sin(t * 8.1 + leaf.seed * 5 + 1.8);
+      drawSparkleStar(ctx, halfLen * 0.92, -halfWid * 0.28, (5.2 + sp1 * 4.0) * lineScale, 0.98, '#fffbe0');
+      drawSparkleStar(ctx, -halfLen * 0.42, halfWid * 0.78, (3.8 + sp2 * 3.0) * lineScale, 0.92, '#ffd84d');
+      drawSparkleStar(ctx, halfLen * 0.18, -halfWid * 0.82, (3.2 + sp3 * 2.6) * lineScale, 0.88, '#fff6bd');
     }
 
     // Extra crystalline star glint on active shimmer

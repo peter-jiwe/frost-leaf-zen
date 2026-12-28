@@ -54,8 +54,8 @@
       chimeVoice: { wave: 'triangle', harmonic: 2, overtoneLevel: 0.22, cutoff: 3900, duration: 0.62, attack: 0.006, delayAmount: 0.42 }
     },
 
-    sunset: {
-      // Warm D-major pentatonic (D4..D6)
+    dusk: {
+      // Cool crystalline Winter Dusk — D-major pentatonic (D4..D6) with dreamy Gmaj9 Lydian warmth
       scale: [
         293.66, // D4
         329.63, // E4
@@ -101,9 +101,9 @@
           arp: [293.66, 369.99, 440.00, 493.88, 587.33, 493.88, 440.00, 369.99]
         }
       ],
-      padFilter: { start: 350, peak: 740, end: 390 },
-      arpVoice: { wave: 'sine', harmonic: 2, overtoneLevel: 0.08, cutoff: 1650, duration: 0.56, delayAmount: 0.44 },
-      chimeVoice: { wave: 'sine', harmonic: 2, overtoneLevel: 0.14, cutoff: 2350, duration: 0.68, attack: 0.010, delayAmount: 0.36 }
+      padFilter: { start: 390, peak: 840, end: 440 },
+      arpVoice: { wave: 'triangle', harmonic: 2, overtoneLevel: 0.14, cutoff: 2250, duration: 0.60, delayAmount: 0.52 },
+      chimeVoice: { wave: 'triangle', harmonic: 2, overtoneLevel: 0.18, cutoff: 3100, duration: 0.72, attack: 0.009, delayAmount: 0.46 }
     },
 
     aurora: {
@@ -807,7 +807,8 @@
 
     setTheme: function (themeId) {
       try {
-        const nextTheme = THEMES[themeId] ? themeId : 'frost';
+        const normalized = themeId === 'sunset' ? 'dusk' : themeId;
+        const nextTheme = THEMES[normalized] ? normalized : 'frost';
         if (nextTheme === activeTheme) return;
         activeTheme = nextTheme;
 

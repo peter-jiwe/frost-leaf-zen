@@ -18,17 +18,17 @@
   --safe-right: env(safe-area-inset-right, 0px);
 }
 
-body[data-theme="sunset"] {
-  --glass-bg: rgba(42, 22, 20, 0.58);
-  --glass-bg-strong: rgba(34, 18, 18, 0.84);
-  --glass-border: rgba(255, 218, 178, 0.26);
-  --glass-highlight: rgba(255, 236, 208, 0.16);
+body[data-theme="dusk"] {
+  --glass-bg: rgba(26, 22, 46, 0.62);
+  --glass-bg-strong: rgba(20, 17, 38, 0.86);
+  --glass-border: rgba(216, 198, 255, 0.28);
+  --glass-highlight: rgba(236, 224, 255, 0.18);
 }
 
 body[data-theme="aurora"] {
-  --glass-bg: rgba(12, 22, 46, 0.66);
+  --glass-bg: rgba(12, 22, 46, 0.68);
   --glass-bg-strong: rgba(10, 18, 38, 0.88);
-  --glass-border: rgba(134, 239, 172, 0.3);
+  --glass-border: rgba(134, 239, 172, 0.32);
   --glass-highlight: rgba(186, 230, 253, 0.2);
 }
 
@@ -214,8 +214,13 @@ body {
 }
 
 .rush-stats {
-  padding: 4px 9px;
-  gap: 7px;
+  padding: 4px 10px;
+  gap: 8px;
+  background: rgba(10, 18, 34, 0.74);
+  border-color: rgba(220, 240, 255, 0.32);
+  box-shadow:
+    0 8px 24px rgba(2, 8, 20, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .rush-metric {
@@ -227,15 +232,16 @@ body {
 
 .metric-label {
   font-size: 8px;
-  font-weight: 700;
+  font-weight: 750;
   letter-spacing: 0.08em;
-  color: var(--text-dim);
+  color: rgba(224, 242, 254, 0.82);
 }
 
 .metric-val {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 750;
   color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
 .rush-divider {
