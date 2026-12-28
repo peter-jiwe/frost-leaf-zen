@@ -1717,27 +1717,33 @@
 
     if (pullingCord) {
       const cordAPI = getPullCordAPI();
-      const action =
-        cordAPI && typeof cordAPI.handlePointerUp === 'function'
-          ? cordAPI.handlePointerUp()
-          : null;
+      if (ev.type === 'pointercancel') {
+        if (cordAPI && typeof cordAPI.cancelDrag === 'function') {
+          cordAPI.cancelDrag();
+        }
+      } else {
+        const action =
+          cordAPI && typeof cordAPI.handlePointerUp === 'function'
+            ? cordAPI.handlePointerUp()
+            : null;
 
-      if (action === 'shimmer') {
-        triggerShimmerWave(true);
-      } else if (action === 'clear') {
-        triggerFrostWipe(() => {
-          if (mode === 'rush' && rushActive) {
-            ensureRushTargets();
-          }
-          updateZenHud();
-        }, { newPattern: false, announce: true });
-      } else if (action === 'new-pattern' || action === 'reset') {
-        triggerFrostWipe(() => {
-          if (mode === 'rush' && rushActive) {
-            ensureRushTargets();
-          }
-          updateZenHud();
-        }, { newPattern: true, announce: true });
+        if (action === 'shimmer') {
+          triggerShimmerWave(true);
+        } else if (action === 'clear') {
+          triggerFrostWipe(() => {
+            if (mode === 'rush' && rushActive) {
+              ensureRushTargets();
+            }
+            updateZenHud();
+          }, { newPattern: false, announce: true });
+        } else if (action === 'new-pattern' || action === 'reset') {
+          triggerFrostWipe(() => {
+            if (mode === 'rush' && rushActive) {
+              ensureRushTargets();
+            }
+            updateZenHud();
+          }, { newPattern: true, announce: true });
+        }
       }
     }
 

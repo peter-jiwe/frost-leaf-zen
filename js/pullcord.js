@@ -1,11 +1,11 @@
 (function () {
   'use strict';
 
-  const CLEAR_THRESHOLD = 48;       // medium pull: clear/refresh current board
-  const NEW_PATTERN_THRESHOLD = 105; // full pull: reveal a fresh leaf pattern
-  const RING_START_PULL = 16;       // px pulled beyond restLength before showing progress ring
-  const MAX_EXTRA_PULL = 165;       // max rubbery stretch beyond restLength
-  const HIT_RADIUS = 38;            // generous touch hit area around tassel
+  const CLEAR_THRESHOLD = 45;        // medium pull: clear/refresh current board
+  const NEW_PATTERN_THRESHOLD = 95;  // full pull: reveal a fresh leaf pattern
+  const RING_START_PULL = 0;         // show 3-stage ring as soon as cord is grabbed
+  const MAX_EXTRA_PULL = 165;        // max rubbery stretch beyond restLength
+  const HIT_RADIUS = 38;             // generous touch hit area around tassel
 
   // Physics constants
   const K_LENGTH = 175;         // vertical spring stiffness
@@ -31,9 +31,9 @@
     dragging: false,
     pointerX: 0,
     pointerY: 0,
+    grabOffset: 0,
     hasBeenUsed: false,
     pullAmount: 0,
-    peakPull: 0,
     ringAlpha: 0
   };
 
@@ -51,22 +51,22 @@
   function computeDragTargets(px, py) {
     const dx = px - state.anchorX;
     const dy = Math.max(48, py - state.anchorY);
-    const rawDist = Math.hypot(dx, dy);
+    const rawDist = Math.hypot(dx, dy) - state.grabOffset;
 
-    // Tactile resistance: smooth 1:1 up to restLength + 20, progressive resistance after
+    // Tactile resistance: smooth 1:1 up to restLength, progressive resistance after
     let targetLength;
     if (rawDist <= state.restLength) {
       targetLength = Math.max(state.restLength - 22, rawDist);
     } else {
       const over = rawDist - state.restLength;
-      // Smooth progressive resistance so both Medium (clear) and Full (new pattern) feel tactile & reachable
-      const resisted = MAX_EXTRA_PULL * (1 - Math.exp(-over / 120));
+      // Smooth progressive resistance so Light (pop), Medium (clear), and Full (new pane) are all effortless
+      const resisted = MAX_EXTRA_PULL * (1 - Math.exp(-over / 115));
       targetLength = state.restLength + resisted;
     }
 
     // Gentle horizontal sway resistance
     const rawTheta = Math.atan2(dx, dy);
-    const targetTheta = clamp(rawTheta * 0.62, -0.44, 0.44);
+    const targetTheta = clamp(rawTheta * 0.55, -0.42, 0.42);
 
     return {
       length: targetLength,
@@ -124,13 +124,16 @@
       const distToLowerCord = distancePointToSegment(x, y, midX, midY, pos.x, pos.y);
 
       if (distToTassel <= HIT_RADIUS || distToLowerCord <= 24) {
+        const dx = x - state.anchorX;
+        const dy = Math.max(48, y - state.anchorY);
         state.dragging = true;
         state.hasBeenUsed = true;
         state.pointerX = x;
         state.pointerY = y;
+        state.grabOffset = Math.hypot(dx, dy) - state.length;
         state.vLength = 0;
         state.omega = 0;
-        state.peakPull = 0;
+        state.pullAmount = Math.max(0, state.length - state.restLength);
         return true;
       }
       return false;
@@ -140,27 +143,25 @@
       if (!state.dragging) return;
       state.pointerX = x;
       state.pointerY = y;
+    },
 
-      const targets = computeDragTargets(x, y);
-      const prevLength = state.length;
-      const prevTheta = state.theta;
-
-      state.length += (targets.length - state.length) * 0.68;
-      state.theta += (targets.theta - state.theta) * 0.45;
-      state.vLength = clamp((state.length - prevLength) * 28, -500, 500);
-      state.omega = clamp((state.theta - prevTheta) * 18, -6, 6);
-      state.pullAmount = Math.max(0, state.length - state.restLength);
-      if (state.pullAmount > state.peakPull) {
-        state.peakPull = state.pullAmount;
-      }
+    cancelDrag: function () {
+      if (!state.dragging) return;
+      state.dragging = false;
+      state.grabOffset = 0;
+      state.pullAmount = 0;
     },
 
     handlePointerUp: function () {
       if (!state.dragging) return null;
 
-      // Use current release pull so easing back to a gentler stage matches the ring indicator
+      // Sync once with latest pointer so even quick flicks match the visible ring stage
+      const targets = computeDragTargets(state.pointerX, state.pointerY);
+      state.length += (targets.length - state.length) * 0.5;
       const pulled = Math.max(0, state.length - state.restLength);
+
       state.dragging = false;
+      state.grabOffset = 0;
 
       // Impart lively spring recoil & subtle playful pendulum sway on release
       if (pulled < 14) {
@@ -173,7 +174,6 @@
       }
 
       state.pullAmount = 0;
-      state.peakPull = 0;
       if (pulled >= NEW_PATTERN_THRESHOLD) {
         return 'new-pattern';
       }
@@ -188,13 +188,14 @@
 
       if (state.dragging) {
         const targets = computeDragTargets(state.pointerX, state.pointerY);
-        const follow = 1 - Math.exp(-22 * safeDt);
+        const follow = 1 - Math.exp(-26 * safeDt);
+        const prevLen = state.length;
+        const prevTheta = state.theta;
         state.length += (targets.length - state.length) * follow;
         state.theta += (targets.theta - state.theta) * follow;
+        state.vLength = clamp((state.length - prevLen) / safeDt, -500, 500);
+        state.omega = clamp((state.theta - prevTheta) / safeDt, -6, 6);
         state.pullAmount = Math.max(0, state.length - state.restLength);
-        if (state.pullAmount > state.peakPull) {
-          state.peakPull = state.pullAmount;
-        }
       } else {
         // Two substeps for rock-solid spring integration
         const subDt = safeDt * 0.5;
@@ -217,10 +218,10 @@
         state.pullAmount = Math.max(0, state.length - state.restLength);
       }
 
-      // Smooth fade for the "Pull to clear" progress ring
-      const showRing = state.dragging && state.pullAmount > RING_START_PULL;
+      // Smooth fade for the 3-stage pull-cord indicator ring (visible as soon as grabbed)
+      const showRing = state.dragging && state.pullAmount >= RING_START_PULL;
       const targetAlpha = showRing ? 1 : 0;
-      state.ringAlpha += (targetAlpha - state.ringAlpha) * (1 - Math.exp(-14 * safeDt));
+      state.ringAlpha += (targetAlpha - state.ringAlpha) * (1 - Math.exp(-16 * safeDt));
     },
 
     draw: function (ctx, time) {
@@ -381,17 +382,20 @@
 
       ctx.restore();
 
-      // 4. Two-stage circular progress ring near tassel once pulled > RING_START_PULL
-      //    Stage 1 (Medium): CLEAR current board   |   Stage 2 (Full): NEW PANE pattern
+      // 4. Three-stage circular progress ring near tassel while dragging:
+      //    Stage 1 (Light):  POP! (shimmer)   [• ◦ ◦]
+      //    Stage 2 (Medium): CLEAR (same pane) [• • ◦]
+      //    Stage 3 (Full):   NEW PANE (fresh)  [• • •]
       if (state.ringAlpha > 0.02) {
-        const stage1 = clamp((state.pullAmount - RING_START_PULL) / (CLEAR_THRESHOLD - RING_START_PULL), 0, 1);
+        const stage1 = clamp(state.pullAmount / CLEAR_THRESHOLD, 0, 1);
         const stage2 = clamp((state.pullAmount - CLEAR_THRESHOLD) / (NEW_PATTERN_THRESHOLD - CLEAR_THRESHOLD), 0, 1);
         const readyClear = state.pullAmount >= CLEAR_THRESHOLD;
         const readyNew = state.pullAmount >= NEW_PATTERN_THRESHOLD;
+        const activeStage = readyNew ? 3 : readyClear ? 2 : 1;
 
-        const ringX = Math.max(48, pos.x - 54);
+        const ringX = Math.max(50, pos.x - 56);
         const ringY = clamp(pos.y, 64, state.height - 90);
-        const ringR = 25;
+        const ringR = 27;
 
         ctx.save();
         ctx.globalAlpha = state.ringAlpha;
@@ -399,13 +403,13 @@
         // Frosted dark-glass pill backdrop
         ctx.beginPath();
         ctx.arc(ringX, ringY, ringR + 4, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.80)';
         ctx.fill();
         ctx.strokeStyle = readyNew
-          ? 'rgba(192, 132, 252, 0.55)'
+          ? 'rgba(192, 132, 252, 0.62)'
           : readyClear
-            ? 'rgba(251, 191, 36, 0.42)'
-            : 'rgba(255, 255, 255, 0.18)';
+            ? 'rgba(251, 191, 36, 0.48)'
+            : 'rgba(125, 211, 252, 0.42)';
         ctx.lineWidth = 1.2;
         ctx.stroke();
 
@@ -416,16 +420,17 @@
         ctx.lineWidth = 3.5;
         ctx.stroke();
 
-        // Stage 1 arc (Cyan -> Warm Gold when Clear is reached)
+        // Stage 1 -> 2 arc (Frost Cyan filling toward Warm Gold)
         const startAng = -Math.PI * 0.5;
+        const arc1End = startAng + Math.max(0.14, stage1) * Math.PI * 2;
         ctx.beginPath();
-        ctx.arc(ringX, ringY, ringR - 2, startAng, startAng + stage1 * Math.PI * 2);
+        ctx.arc(ringX, ringY, ringR - 2, startAng, arc1End);
         ctx.strokeStyle = readyClear ? '#fbbf24' : '#7dd3fc';
         ctx.lineWidth = 3.5;
         ctx.lineCap = 'round';
         ctx.stroke();
 
-        // Stage 2 arc (Frost Violet/Cyan sweeping over the gold ring as you pull further)
+        // Stage 2 -> 3 arc (Frost Violet sweeping over gold as you pull all the way down)
         if (readyClear && stage2 > 0.01) {
           ctx.beginPath();
           ctx.arc(ringX, ringY, ringR - 2, startAng, startAng + stage2 * Math.PI * 2);
@@ -435,30 +440,41 @@
           ctx.stroke();
         }
 
-        // Crisp 2-line label inside ring
+        // Crisp 2-line label + 3 stage indicator dots inside ring
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         if (readyNew) {
           ctx.fillStyle = '#e9d5ff';
           ctx.font = '700 8.5px system-ui, -apple-system, sans-serif';
-          ctx.fillText('NEW PANE', ringX, ringY - 4);
+          ctx.fillText('NEW PANE', ringX, ringY - 6);
           ctx.fillStyle = '#bae6fd';
           ctx.font = '500 7.5px system-ui, -apple-system, sans-serif';
-          ctx.fillText('release!', ringX, ringY + 6.5);
+          ctx.fillText('release!', ringX, ringY + 3.5);
         } else if (readyClear) {
           ctx.fillStyle = '#fef08a';
           ctx.font = '700 9px system-ui, -apple-system, sans-serif';
-          ctx.fillText('CLEAR!', ringX, ringY - 4);
+          ctx.fillText('CLEAR', ringX, ringY - 6);
           ctx.fillStyle = 'rgba(253, 230, 138, 0.88)';
           ctx.font = '500 7.5px system-ui, -apple-system, sans-serif';
-          ctx.fillText('or pull ↓', ringX, ringY + 6.5);
+          ctx.fillText('or pull ↓', ringX, ringY + 3.5);
         } else {
-          ctx.fillStyle = '#e2e8f0';
-          ctx.font = '600 9px system-ui, -apple-system, sans-serif';
-          ctx.fillText('PULL', ringX, ringY - 4);
-          ctx.fillStyle = 'rgba(203, 213, 225, 0.85)';
+          ctx.fillStyle = '#bae6fd';
+          ctx.font = '700 9px system-ui, -apple-system, sans-serif';
+          ctx.fillText('POP!', ringX, ringY - 6);
+          ctx.fillStyle = 'rgba(203, 213, 225, 0.88)';
           ctx.font = '500 7.5px system-ui, -apple-system, sans-serif';
-          ctx.fillText('to clear', ringX, ringY + 6.5);
+          ctx.fillText('or pull ↓', ringX, ringY + 3.5);
+        }
+
+        // 3 tactile stage dots (1/3 POP, 2/3 CLEAR, 3/3 NEW PANE)
+        const dotColors = ['#7dd3fc', '#fbbf24', '#c084fc'];
+        for (let i = 0; i < 3; i++) {
+          const dx = (i - 1) * 7.5;
+          const isLit = i < activeStage;
+          ctx.beginPath();
+          ctx.arc(ringX + dx, ringY + 13.5, isLit ? 2.3 : 1.7, 0, Math.PI * 2);
+          ctx.fillStyle = isLit ? dotColors[i] : 'rgba(255, 255, 255, 0.26)';
+          ctx.fill();
         }
 
         ctx.restore();
