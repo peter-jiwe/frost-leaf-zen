@@ -96,18 +96,64 @@
     <!-- Subtle Transient Toast (e.g. Snapshot Saved / Theme / Share Link Copied) -->
     <div id="toast-msg" class="toast-msg glass-pill hidden" role="status" aria-live="polite"></div>
 
-    <!-- Bottom Jewel-Tone Color Palette Bar -->
-    <nav id="palette-bar" class="palette-bar glass-pill hidden" aria-label="Jewel-tone color palette">
-      <button class="swatch swatch-rainbow active" data-color="rainbow" title="Auto-Rainbow" aria-label="Auto-Rainbow" aria-pressed="true">
+    <!-- Frosty Color Easel Popover (opens above palette bar) -->
+    <aside id="color-easel" class="color-easel glass-panel hidden" role="dialog" aria-label="Frosty Color Easel">
+      <div class="easel-header">
+        <div class="easel-title-wrap">
+          <span id="easel-preview-dot" class="easel-preview-dot" aria-hidden="true"></span>
+          <span class="easel-title">Frosty Color Easel</span>
+        </div>
+        <button id="btn-easel-close" class="pill-dismiss" aria-label="Close color easel">&times;</button>
+      </div>
+
+      <div class="easel-control">
+        <div class="easel-label-row">
+          <span class="easel-label">SPECTRUM</span>
+          <span id="easel-hex-label" class="easel-hex mono-num">#7dd3fc</span>
+        </div>
+        <input id="easel-hue-slider" class="easel-slider easel-hue-slider" type="range" min="0" max="360" value="198" aria-label="Frosty spectrum hue">
+      </div>
+
+      <div class="easel-control">
+        <div class="easel-label-row">
+          <span class="easel-label">FROSTINESS</span>
+          <span id="easel-frost-label" class="easel-hex">Icy</span>
+        </div>
+        <input id="easel-frost-slider" class="easel-slider easel-frost-slider" type="range" min="0" max="100" value="52" aria-label="Frostiness level">
+      </div>
+
+      <div class="easel-chips" aria-label="Frosty quick tints">
+        <button class="easel-chip" data-chip="#e2f1ff" style="--chip-color: #e2f1ff;" title="Frost Pearl" aria-label="Frost Pearl"></button>
+        <button class="easel-chip" data-chip="#f9a8d4" style="--chip-color: #f9a8d4;" title="Rose Quartz" aria-label="Rose Quartz"></button>
+        <button class="easel-chip" data-chip="#fdba74" style="--chip-color: #fdba74;" title="Winter Peach" aria-label="Winter Peach"></button>
+        <button class="easel-chip" data-chip="#5eead4" style="--chip-color: #5eead4;" title="Glacial Teal" aria-label="Glacial Teal"></button>
+        <button class="easel-chip" data-chip="#d8b4fe" style="--chip-color: #d8b4fe;" title="Ice Lilac" aria-label="Ice Lilac"></button>
+        <button class="easel-chip" data-chip="#cbd5e1" style="--chip-color: #cbd5e1;" title="Arctic Silver" aria-label="Arctic Silver"></button>
+      </div>
+    </aside>
+
+    <!-- Bottom Frosty ROYGBIV Color Palette Bar -->
+    <nav id="palette-bar" class="palette-bar glass-pill hidden" aria-label="Frosty ROYGBIV color palette">
+      <button class="swatch swatch-rainbow active" data-color="rainbow" title="Auto-Rainbow (Frosty ROYGBIV)" aria-label="Auto-Rainbow" aria-pressed="true">
         <span class="swatch-sparkle" aria-hidden="true">✦</span>
       </button>
-      <button class="swatch" data-color="#f5b731" style="--swatch-color: #f5b731;" title="Amber Gold" aria-label="Amber Gold" aria-pressed="false"></button>
-      <button class="swatch" data-color="#ef4444" style="--swatch-color: #ef4444;" title="Ruby" aria-label="Ruby" aria-pressed="false"></button>
-      <button class="swatch" data-color="#3b82f6" style="--swatch-color: #3b82f6;" title="Sapphire" aria-label="Sapphire" aria-pressed="false"></button>
-      <button class="swatch" data-color="#10b981" style="--swatch-color: #10b981;" title="Emerald" aria-label="Emerald" aria-pressed="false"></button>
-      <button class="swatch" data-color="#a855f7" style="--swatch-color: #a855f7;" title="Amethyst" aria-label="Amethyst" aria-pressed="false"></button>
-      <button class="swatch" data-color="#ec4899" style="--swatch-color: #ec4899;" title="Rose" aria-label="Rose" aria-pressed="false"></button>
-      <button class="swatch" data-color="#06b6d4" style="--swatch-color: #06b6d4;" title="Frost Cyan" aria-label="Frost Cyan" aria-pressed="false"></button>
+      <button class="swatch" data-color="#f47288" style="--swatch-color: #f47288;" title="Frost Red" aria-label="Frost Red" aria-pressed="false"></button>
+      <button class="swatch" data-color="#f9a252" style="--swatch-color: #f9a252;" title="Frost Orange" aria-label="Frost Orange" aria-pressed="false"></button>
+      <button class="swatch" data-color="#f7dc6f" style="--swatch-color: #f7dc6f;" title="Frost Yellow" aria-label="Frost Yellow" aria-pressed="false"></button>
+      <button class="swatch" data-color="#5ce0b0" style="--swatch-color: #5ce0b0;" title="Frost Green" aria-label="Frost Green" aria-pressed="false"></button>
+      <button class="swatch" data-color="#5cc8ff" style="--swatch-color: #5cc8ff;" title="Frost Blue" aria-label="Frost Blue" aria-pressed="false"></button>
+      <button class="swatch" data-color="#7b8cff" style="--swatch-color: #7b8cff;" title="Frost Indigo" aria-label="Frost Indigo" aria-pressed="false"></button>
+      <button class="swatch" data-color="#c084fc" style="--swatch-color: #c084fc;" title="Frost Violet" aria-label="Frost Violet" aria-pressed="false"></button>
+      <button id="btn-color-easel" class="swatch swatch-easel" data-color="custom" style="--swatch-color: #7dd3fc;" title="Pick a Frosty Color" aria-label="Pick a Frosty Color" aria-pressed="false" aria-expanded="false">
+        <svg class="easel-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="4" width="16" height="11" rx="2"/>
+          <line x1="12" y1="15" x2="12" y2="21"/>
+          <line x1="8" y1="15" x2="6" y2="21"/>
+          <line x1="16" y1="15" x2="18" y2="21"/>
+          <circle cx="9.5" cy="9.5" r="1.2" fill="currentColor" stroke="none"/>
+          <circle cx="14.5" cy="9.5" r="1.2" fill="currentColor" stroke="none"/>
+        </svg>
+      </button>
     </nav>
 
     <!-- Competitive Rush Results Modal -->

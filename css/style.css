@@ -332,10 +332,10 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 7px 11px;
+  gap: 7px;
+  padding: 7px 10px;
   z-index: 20;
-  max-width: calc(100vw - 20px);
+  max-width: calc(100vw - 16px);
   opacity: 0;
   transition: opacity 0.45s ease 0.2s, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.2s;
 }
@@ -381,14 +381,14 @@ body {
 .swatch-rainbow {
   background: conic-gradient(
     from 0deg,
-    #f5b731,
-    #ef4444,
-    #ec4899,
-    #a855f7,
-    #3b82f6,
-    #06b6d4,
-    #10b981,
-    #f5b731
+    #f47288,
+    #f9a252,
+    #f7dc6f,
+    #5ce0b0,
+    #5cc8ff,
+    #7b8cff,
+    #c084fc,
+    #f47288
   );
   --swatch-color: #c4b5fd;
 }
@@ -399,6 +399,182 @@ body {
   color: #ffffff;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
   pointer-events: none;
+}
+
+.swatch-easel {
+  color: #ffffff;
+  border-style: dashed;
+  border-color: rgba(235, 248, 255, 0.72);
+}
+
+.swatch-easel.active {
+  border-style: solid;
+}
+
+.easel-icon {
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.65));
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   Frosty Color Easel Popover
+   ========================================================================== */
+
+.color-easel {
+  position: fixed;
+  bottom: calc(70px + var(--safe-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(306px, calc(100vw - 24px));
+  padding: 12px 14px 13px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: easelPop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes easelPop {
+  from { opacity: 0; transform: translate(-50%, 8px) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+.easel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.easel-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.easel-preview-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.72) 0%, var(--easel-color, #7dd3fc) 48%, rgba(0, 0, 0, 0.22) 100%);
+  box-shadow: 0 0 10px var(--easel-color, rgba(125, 211, 252, 0.75));
+  flex-shrink: 0;
+}
+
+.easel-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #f0f9ff;
+}
+
+.easel-control {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.easel-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.easel-label {
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+  color: var(--text-dim);
+}
+
+.easel-hex {
+  font-size: 10.5px;
+  font-weight: 650;
+  color: #e0f2fe;
+}
+
+.easel-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  outline: none;
+  cursor: pointer;
+}
+
+.easel-hue-slider {
+  background: linear-gradient(
+    to right,
+    #f47288 0%,
+    #f9a252 14%,
+    #f7dc6f 28%,
+    #5ce0b0 45%,
+    #5cc8ff 60%,
+    #7b8cff 74%,
+    #c084fc 87%,
+    #f47288 100%
+  );
+}
+
+.easel-frost-slider {
+  background: linear-gradient(
+    to right,
+    var(--easel-rich, #0284c7) 0%,
+    var(--easel-mid, #7dd3fc) 52%,
+    var(--easel-ice, #e0f2fe) 100%
+  );
+}
+
+.easel-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2.5px solid rgba(15, 23, 42, 0.65);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+.easel-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2.5px solid rgba(15, 23, 42, 0.65);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+.easel-chips {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.easel-chip {
+  appearance: none;
+  flex: 1;
+  height: 24px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.65) 0%, var(--chip-color, #e0f2fe) 50%, rgba(0, 0, 0, 0.16) 100%);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.easel-chip:active {
+  transform: scale(0.92);
+}
+
+.easel-chip:hover {
+  border-color: #ffffff;
 }
 
 /* ==========================================================================
@@ -943,6 +1119,16 @@ body {
     width: 34px;
     padding: 0;
   }
+
+  .palette-bar {
+    gap: 5px;
+    padding: 6px 8px;
+  }
+
+  .swatch {
+    width: 30px;
+    height: 30px;
+  }
 }
 
 @media (max-width: 400px) {
@@ -951,13 +1137,13 @@ body {
   }
 
   .palette-bar {
-    gap: 6px;
-    padding: 6px 9px;
+    gap: 4px;
+    padding: 6px 7px;
   }
 
   .swatch {
-    width: 31px;
-    height: 31px;
+    width: 28px;
+    height: 28px;
   }
 
   .mode-btn {

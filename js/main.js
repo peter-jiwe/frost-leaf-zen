@@ -5,14 +5,15 @@
   // Constants, Jewel Palette, Zen Themes & Community Ladder
   // =========================================================================
 
+  // Frosty ROYGBIV Stained-Glass Palette (used by Auto-Rainbow & swatches)
   const JEWEL_COLORS = [
-    '#f5b731', // Amber Gold
-    '#ef4444', // Ruby
-    '#3b82f6', // Sapphire
-    '#10b981', // Emerald
-    '#a855f7', // Amethyst
-    '#ec4899', // Rose
-    '#06b6d4', // Frost Cyan
+    '#f47288', // R — Frost Red
+    '#f9a252', // O — Frost Orange
+    '#f7dc6f', // Y — Frost Yellow
+    '#5ce0b0', // G — Frost Green
+    '#5cc8ff', // B — Frost Blue
+    '#7b8cff', // I — Frost Indigo
+    '#c084fc', // V — Frost Violet
   ];
 
   const ZEN_THEMES = [
@@ -43,6 +44,7 @@
   const STORAGE_NAME_KEY = 'frostLeafZen_playerName';
   const STORAGE_LADDER_KEY = 'frostLeafZen_leaderboard';
   const STORAGE_PATTERN_KEY = 'frostLeafZen_patternIndex';
+  const STORAGE_CUSTOM_COLOR_KEY = 'frostLeafZen_customColor';
 
   const RUSH_DURATION = 30.0;
   const RUSH_COMBO_WINDOW = 1.8;
@@ -117,6 +119,15 @@
   const btnSharedChallenge = document.getElementById('btn-shared-challenge');
 
   const swatchButtons = Array.from(document.querySelectorAll('.swatch'));
+  const btnColorEasel = document.getElementById('btn-color-easel');
+  const colorEaselEl = document.getElementById('color-easel');
+  const btnEaselClose = document.getElementById('btn-easel-close');
+  const easelHueSlider = document.getElementById('easel-hue-slider');
+  const easelFrostSlider = document.getElementById('easel-frost-slider');
+  const easelPreviewDot = document.getElementById('easel-preview-dot');
+  const easelHexLabel = document.getElementById('easel-hex-label');
+  const easelFrostLabel = document.getElementById('easel-frost-label');
+  const easelChips = Array.from(document.querySelectorAll('.easel-chip'));
 
   // =========================================================================
   // Safe Module Accessors
@@ -147,6 +158,7 @@
   let mode = 'zen'; // 'zen' | 'rush'
   let currentTheme = loadSavedTheme();
   let selectedColor = 'rainbow'; // 'rainbow' or hex string
+  let customColor = loadSavedCustomColor();
   let rainbowIndex = 0;
 
   let leaves = [];
@@ -280,6 +292,144 @@
     currentPatternIndex = ((currentPatternIndex + 1) % count + count) % count;
     savePatternIndex(currentPatternIndex);
     return currentPatternIndex;
+  }
+
+  function loadSavedCustomColor() {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_CUSTOM_COLOR_KEY);
+      if (raw && /^#[0-9a-fA-F]{6}$/.test(raw)) {
+        return raw.toLowerCase();
+      }
+    } catch (_err) {
+      // Ignore storage errors
+    }
+    return '#7dd3fc';
+  }
+
+  function saveCustomColor(hex) {
+    try {
+      window.localStorage.setItem(STORAGE_CUSTOM_COLOR_KEY, hex);
+    } catch (_err) {
+      // Ignore storage errors
+    }
+  }
+
+  // =========================================================================
+  // Frosty Color Easel Helpers (HSL <-> Hex tuned to ROYGBIV Frostiness)
+  // =========================================================================
+
+  function hslToHex(h, s, l) {
+    const hue = ((h % 360) + 360) % 360;
+    const sat = Math.max(0, Math.min(100, s)) / 100;
+    const lig = Math.max(0, Math.min(100, l)) / 100;
+    const c = (1 - Math.abs(2 * lig - 1)) * sat;
+    const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
+    const m = lig - c / 2;
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    if (hue < 60) { r = c; g = x; }
+    else if (hue < 120) { r = x; g = c; }
+    else if (hue < 180) { g = c; b = x; }
+    else if (hue < 240) { g = x; b = c; }
+    else if (hue < 300) { r = x; b = c; }
+    else { r = c; b = x; }
+    const toHex = (v) => Math.round((v + m) * 255).toString(16).padStart(2, '0');
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  }
+
+  function hexToHsl(hex) {
+    const clean = String(hex || '#7dd3fc').replace('#', '');
+    const num = parseInt(clean, 16);
+    const r = ((num >> 16) & 255) / 255;
+    const g = ((num >> 8) & 255) / 255;
+    const b = (num & 255) / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const d = max - min;
+    let h = 0;
+    const l = (max + min) / 2;
+    const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    if (d !== 0) {
+      if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+      else if (max === g) h = ((b - r) / d + 2) * 60;
+      else h = ((r - g) / d + 4) * 60;
+    }
+    return { h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100) };
+  }
+
+  function frostyHexFromSliders(hueDeg, frostPct) {
+    const f = Math.max(0, Math.min(100, Number(frostPct) || 0)) / 100;
+    // Frostiness 0 -> rich stained glass (L 54%, S 86%)
+    // Frostiness 52 -> signature frosty ROYGBIV feel (L 70%, S 82%)
+    // Frostiness 100 -> sheer ice crystal pastel (L 86%, S 62%)
+    const sat = 86 - f * 24;
+    const lig = 54 + f * 32;
+    return hslToHex(hueDeg, sat, lig);
+  }
+
+  function frostLabelForPct(frostPct) {
+    if (frostPct < 28) return 'Jewel';
+    if (frostPct < 68) return 'Icy';
+    return 'Sheer';
+  }
+
+  function setActiveSwatch(activeBtn) {
+    swatchButtons.forEach((b) => {
+      const isActive = b === activeBtn;
+      b.classList.toggle('active', isActive);
+      b.setAttribute('aria-pressed', String(isActive));
+    });
+  }
+
+  function closeColorEasel() {
+    if (!colorEaselEl) return;
+    colorEaselEl.classList.add('hidden');
+    if (btnColorEasel) btnColorEasel.setAttribute('aria-expanded', 'false');
+  }
+
+  function openColorEasel() {
+    if (!colorEaselEl) return;
+    syncEaselSlidersToHex(customColor);
+    colorEaselEl.classList.remove('hidden');
+    if (btnColorEasel) btnColorEasel.setAttribute('aria-expanded', 'true');
+  }
+
+  function syncEaselVisuals(hex, hueDeg, frostPct) {
+    if (btnColorEasel) {
+      btnColorEasel.style.setProperty('--swatch-color', hex);
+    }
+    if (easelPreviewDot) {
+      easelPreviewDot.style.setProperty('--easel-color', hex);
+    }
+    if (easelHexLabel) {
+      easelHexLabel.textContent = hex.toUpperCase();
+    }
+    if (easelFrostLabel) {
+      easelFrostLabel.textContent = frostLabelForPct(frostPct);
+    }
+    if (easelFrostSlider) {
+      easelFrostSlider.style.setProperty('--easel-rich', frostyHexFromSliders(hueDeg, 0));
+      easelFrostSlider.style.setProperty('--easel-mid', frostyHexFromSliders(hueDeg, 52));
+      easelFrostSlider.style.setProperty('--easel-ice', frostyHexFromSliders(hueDeg, 100));
+    }
+  }
+
+  function syncEaselSlidersToHex(hex) {
+    const hsl = hexToHsl(hex);
+    const frostPct = Math.max(0, Math.min(100, Math.round(((hsl.l - 54) / 32) * 100)));
+    if (easelHueSlider) easelHueSlider.value = String(hsl.h);
+    if (easelFrostSlider) easelFrostSlider.value = String(frostPct);
+    syncEaselVisuals(hex, hsl.h, frostPct);
+  }
+
+  function applyCustomColor(hex, selectNow) {
+    customColor = hex.toLowerCase();
+    saveCustomColor(customColor);
+    if (selectNow) {
+      selectedColor = customColor;
+      if (btnColorEasel) setActiveSwatch(btnColorEasel);
+    }
   }
 
   function sanitizeName(raw) {
@@ -1482,6 +1632,9 @@
     if (!hasEnteredGame) return;
     if (ev.button !== undefined && ev.button !== 0 && ev.pointerType === 'mouse') return;
     if (isAnyModalOpen()) return;
+    if (colorEaselEl && !colorEaselEl.classList.contains('hidden')) {
+      closeColorEasel();
+    }
 
     const audio = getAudioAPI();
     if (audio && typeof audio.unlock === 'function') {
@@ -1865,12 +2018,47 @@
     swatchButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
         const color = btn.getAttribute('data-color') || 'rainbow';
+        if (color === 'custom') {
+          const isOpen = colorEaselEl && !colorEaselEl.classList.contains('hidden');
+          const wasActive = btn.classList.contains('active');
+          selectedColor = customColor;
+          setActiveSwatch(btn);
+          if (isOpen && wasActive) {
+            closeColorEasel();
+          } else {
+            openColorEasel();
+          }
+          return;
+        }
         selectedColor = color;
-        swatchButtons.forEach((b) => {
-          const isActive = b === btn;
-          b.classList.toggle('active', isActive);
-          b.setAttribute('aria-pressed', String(isActive));
-        });
+        setActiveSwatch(btn);
+        closeColorEasel();
+      });
+    });
+
+    function onEaselSliderChange() {
+      const h = easelHueSlider ? Number(easelHueSlider.value) : 198;
+      const f = easelFrostSlider ? Number(easelFrostSlider.value) : 52;
+      const hex = frostyHexFromSliders(h, f);
+      applyCustomColor(hex, true);
+      syncEaselVisuals(hex, h, f);
+    }
+
+    if (easelHueSlider) {
+      easelHueSlider.addEventListener('input', onEaselSliderChange);
+    }
+    if (easelFrostSlider) {
+      easelFrostSlider.addEventListener('input', onEaselSliderChange);
+    }
+    if (btnEaselClose) {
+      btnEaselClose.addEventListener('click', closeColorEasel);
+    }
+    easelChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const hex = chip.getAttribute('data-chip');
+        if (!hex) return;
+        applyCustomColor(hex, true);
+        syncEaselSlidersToHex(hex);
       });
     });
 
@@ -1939,6 +2127,7 @@
 
   function init() {
     applyTheme(currentTheme, false);
+    syncEaselSlidersToHex(customColor);
     initCanvasAndLayout(false);
     updateModeUI();
     updateRushHud();
