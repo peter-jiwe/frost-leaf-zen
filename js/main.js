@@ -81,6 +81,7 @@
   const themeIconEl = document.getElementById('theme-icon');
   const themeLabelEl = document.getElementById('theme-label');
 
+  const btnRefreshPattern = document.getElementById('btn-refresh-pattern');
   const btnSave = document.getElementById('btn-save');
   const btnMute = document.getElementById('btn-mute');
   const iconSoundOn = document.getElementById('icon-sound-on');
@@ -1710,7 +1711,13 @@
           : null;
 
       if (action === 'shimmer') {
-        triggerShimmerWave(true);
+        if (getColoredCount() === 0 && mode === 'zen') {
+          // On a blank pane, tapping the cord immediately sweeps in a fresh leaf pattern
+          triggerFrostWipe(() => updateZenHud(), true);
+        } else {
+          triggerShimmerWave(true);
+          showToast('Pull cord down for a fresh pane ↓', 1700);
+        }
       } else if (action === 'reset') {
         triggerFrostWipe(() => {
           if (mode === 'rush' && rushActive) {
@@ -2074,6 +2081,17 @@
 
     if (btnTheme) {
       btnTheme.addEventListener('click', cycleTheme);
+    }
+
+    if (btnRefreshPattern) {
+      btnRefreshPattern.addEventListener('click', () => {
+        triggerFrostWipe(() => {
+          if (mode === 'rush' && rushActive) {
+            ensureRushTargets();
+          }
+          updateZenHud();
+        }, true);
+      });
     }
 
     btnSave.addEventListener('click', saveSnapshotPNG);

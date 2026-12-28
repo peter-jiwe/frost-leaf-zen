@@ -1,10 +1,10 @@
 (function () {
   'use strict';
 
-  const RESET_THRESHOLD = 95;   // px pulled beyond restLength to trigger reset
-  const RING_START_PULL = 35;   // px pulled beyond restLength before showing progress ring
+  const RESET_THRESHOLD = 60;   // px pulled beyond restLength to trigger reset
+  const RING_START_PULL = 18;   // px pulled beyond restLength before showing progress ring
   const MAX_EXTRA_PULL = 148;   // max rubbery stretch beyond restLength
-  const HIT_RADIUS = 36;        // generous touch hit area around tassel
+  const HIT_RADIUS = 38;        // generous touch hit area around tassel
 
   // Physics constants
   const K_LENGTH = 175;         // vertical spring stiffness
@@ -32,6 +32,7 @@
     pointerY: 0,
     hasBeenUsed: false,
     pullAmount: 0,
+    peakPull: 0,
     ringAlpha: 0
   };
 
@@ -128,6 +129,7 @@
         state.pointerY = y;
         state.vLength = 0;
         state.omega = 0;
+        state.peakPull = 0;
         return true;
       }
       return false;
@@ -147,12 +149,15 @@
       state.vLength = clamp((state.length - prevLength) * 28, -500, 500);
       state.omega = clamp((state.theta - prevTheta) * 18, -6, 6);
       state.pullAmount = Math.max(0, state.length - state.restLength);
+      if (state.pullAmount > state.peakPull) {
+        state.peakPull = state.pullAmount;
+      }
     },
 
     handlePointerUp: function () {
       if (!state.dragging) return null;
 
-      const pulled = Math.max(0, state.length - state.restLength);
+      const pulled = Math.max(state.peakPull, Math.max(0, state.length - state.restLength));
       state.dragging = false;
 
       // Impart lively spring recoil & subtle playful pendulum sway on release
@@ -166,6 +171,7 @@
       }
 
       state.pullAmount = 0;
+      state.peakPull = 0;
       if (pulled >= RESET_THRESHOLD) {
         return 'reset';
       }
@@ -181,6 +187,9 @@
         state.length += (targets.length - state.length) * follow;
         state.theta += (targets.theta - state.theta) * follow;
         state.pullAmount = Math.max(0, state.length - state.restLength);
+        if (state.pullAmount > state.peakPull) {
+          state.peakPull = state.pullAmount;
+        }
       } else {
         // Two substeps for rock-solid spring integration
         const subDt = safeDt * 0.5;
