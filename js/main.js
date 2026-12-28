@@ -44,9 +44,10 @@
   const STORAGE_LADDER_KEY = 'frostLeafZen_leaderboard';
 
   const RUSH_DURATION = 30.0;
-  const COMBO_WINDOW = 1.2;
+  const RUSH_COMBO_WINDOW = 1.8;
   const MAX_COMBO = 5;
-  const GOLDEN_RESPAWN_INTERVAL = 3.5;
+  const RUSH_TARGET_COUNT = 4;
+  const RUSH_TARGET_LIFETIME = 4.5;
 
   // =========================================================================
   // DOM References
@@ -173,7 +174,6 @@
   let rushComboTimer = 0;
   let rushLeavesLit = 0;
   let rushLastTickSec = 6;
-  let rushGoldenTimer = 0;
   let rushBestScore = loadBestScore();
   let lastRushEntryId = null;
   let lastRushRankInfo = null;
@@ -619,7 +619,7 @@
       }
       initCanvasAndLayout(true);
       if (mode === 'rush' && rushActive) {
-        ensureGoldenLeaves();
+        ensureRushTargets();
       }
     }, 120);
   }
@@ -844,53 +844,84 @@
     const yNorm = Math.max(0, Math.min(1, leaf.y / Math.max(1, height)));
     const audio = getAudioAPI();
 
-    if (mode === 'rush' && rushActive) {
-      if (wasUncolored) {
-        if (rushComboTimer > 0) {
-          rushCombo = Math.min(MAX_COMBO, rushCombo + 1);
-        } else {
-          rushCombo = 1;
-        }
-        rushComboTimer = COMBO_WINDOW;
-        rushLeavesLit += 1;
-
-        const basePts = isGolden ? 50 : 10;
-        const pts = basePts * rushCombo;
-        rushScore += pts;
-
-        if (isGolden) {
-          leaf.golden = false;
-          leaf.goldenPulse = 0;
-          spawnPopup(leaf.x, leaf.y - 14, `+${pts}!`, '#fde047', 1.28);
-        } else {
-          spawnPopup(leaf.x, leaf.y - 10, `+${pts}`, '#ffffff', 1.0);
-        }
-
-        if (rushCombo >= 2) {
-          spawnPopup(leaf.x + 18, leaf.y - 28, `x${rushCombo}!`, '#fb923c', 0.92);
-        }
-
-        if (audio && typeof audio.playLeafChime === 'function') {
-          audio.playLeafChime(xNorm, yNorm, rushCombo, isGolden);
-        }
-
-        updateRushHud();
-        checkRushBoardClear();
-        if (isGolden && rushActive) {
-          ensureGoldenLeaves();
-        }
-      } else {
-        if (audio && typeof audio.playLeafChime === 'function') {
-          audio.playLeafChime(xNorm, yNorm, 0, false);
-        }
-      }
-    } else {
-      if (audio && typeof audio.playLeafChime === 'function') {
-        audio.playLeafChime(xNorm, yNorm, rainbowIndex % 5, isGolden);
-      }
-      updateZenHud();
-      checkZenCompletion();
+    if (audio && typeof audio.playLeafChime === 'function') {
+      audio.playLeafChime(xNorm, yNorm, rainbowIndex % 5, isGolden);
     }
+    updateZenHud();
+    checkZenCompletion();
+  }
+
+  function handleRushTap(x, y) {
+    if (!rushActive || frostWipe) return;
+    const leavesAPI = getLeavesAPI();
+    if (!leavesAPI || typeof leavesAPI.hitTest !== 'function') return;
+
+    const hit = leavesAPI.hitTest(leaves, x, y, 14);
+    const audio = getAudioAPI();
+
+    if (hit && !hit.colorHex && (hit.target || hit.golden)) {
+      const isGolden = Boolean(hit.golden);
+      const nextColor = pickPaintColor();
+
+      hit.colorHex = nextColor;
+      hit.fillAnim = 0;
+      hit.glow = 1;
+      hit.shimmer = isGolden ? 1 : 0.65;
+      hit.target = false;
+      hit.golden = false;
+      hit.goldenPulse = 0;
+      hit.missFlash = 0;
+      hit._targetSpawnedAt = 0;
+
+      if (rushComboTimer > 0) {
+        rushCombo = Math.min(MAX_COMBO, rushCombo + 1);
+      } else {
+        rushCombo = 1;
+      }
+      rushComboTimer = RUSH_COMBO_WINDOW;
+      rushLeavesLit += 1;
+
+      const basePts = isGolden ? 50 : 15;
+      const pts = basePts * rushCombo;
+      rushScore += pts;
+
+      spawnPixelSparkles(hit.x, hit.y, nextColor, isGolden ? 18 : 12, isGolden);
+
+      if (isGolden) {
+        spawnPopup(hit.x, hit.y - 14, `+${pts}!`, '#fde047', 1.28);
+      } else {
+        spawnPopup(hit.x, hit.y - 10, `+${pts}`, '#e0f2fe', 1.05);
+      }
+
+      if (rushCombo >= 2) {
+        spawnPopup(hit.x + 20, hit.y - 28, `x${rushCombo}!`, '#fb923c', 0.92);
+      }
+
+      const xNorm = Math.max(0, Math.min(1, hit.x / Math.max(1, width)));
+      const yNorm = Math.max(0, Math.min(1, hit.y / Math.max(1, height)));
+      if (audio && typeof audio.playLeafChime === 'function') {
+        audio.playLeafChime(xNorm, yNorm, rushCombo, isGolden);
+      }
+
+      updateRushHud();
+      const clearedBoard = checkRushBoardClear();
+      if (!clearedBoard && rushActive) {
+        ensureRushTargets();
+      }
+      return;
+    }
+
+    // Miss: tapped non-target leaf or empty glass
+    rushCombo = 1;
+    rushComboTimer = 0;
+    if (hit && !hit.colorHex) {
+      hit.missFlash = 1;
+    }
+    spawnPopup(x, y - 10, 'MISS', '#fb7185', 0.95);
+    if (audio && typeof audio.playRushMiss === 'function') {
+      audio.playRushMiss();
+    }
+    updateRushHud();
   }
 
   function paintAtPoint(x, y, isFreshTap) {
@@ -969,6 +1000,9 @@
       l.shimmer = 0;
       l.golden = false;
       l.goldenPulse = 0;
+      l.target = false;
+      l.missFlash = 0;
+      l._targetSpawnedAt = 0;
     }
     zenCompleted = false;
     zenBanner.classList.add('hidden');
@@ -1015,45 +1049,119 @@
   }
 
   // =========================================================================
-  // Competitive Rush Mode (30-Second Arcade Sprint)
+  // Competitive Rush Mode (30-Second Tap-Only Glowing Targets Sprint)
   // =========================================================================
 
-  function ensureGoldenLeaves() {
-    const uncolored = [];
-    let currentGolden = 0;
+  function clearRushFlags() {
+    for (let i = 0; i < leaves.length; i++) {
+      const l = leaves[i];
+      l.golden = false;
+      l.goldenPulse = 0;
+      l.target = false;
+      l.missFlash = 0;
+      l._targetSpawnedAt = 0;
+    }
+  }
+
+  function ensureRushTargets() {
+    const pool = [];
+    let activeGolden = 0;
+    let activeStandard = 0;
 
     for (let i = 0; i < leaves.length; i++) {
       const l = leaves[i];
       if (!l.colorHex) {
         if (l.golden) {
-          currentGolden += 1;
+          activeGolden += 1;
+        } else if (l.target) {
+          activeStandard += 1;
         } else {
-          uncolored.push(l);
+          pool.push(l);
         }
-      } else if (l.golden) {
+      } else {
         l.golden = false;
+        l.target = false;
       }
     }
 
-    const targetGolden = uncolored.length + currentGolden >= 6 ? 2 : 1;
-    while (currentGolden < targetGolden && uncolored.length > 0) {
-      const idx = Math.floor(Math.random() * uncolored.length);
-      const pick = uncolored.splice(idx, 1)[0];
-      pick.golden = true;
-      pick.goldenPulse = 0;
-      spawnPixelSparkles(pick.x, pick.y, '#fde047', 10, true);
-      currentGolden += 1;
+    // Ensure 1 golden bonus target whenever uncolored leaves remain
+    if (activeGolden < 1) {
+      if (pool.length > 0) {
+        const idx = Math.floor(Math.random() * pool.length);
+        const pick = pool.splice(idx, 1)[0];
+        pick.golden = true;
+        pick.goldenPulse = 0;
+        pick.target = false;
+        pick._targetSpawnedAt = simTime;
+        spawnPixelSparkles(pick.x, pick.y, '#fde047', 10, true);
+        activeGolden += 1;
+      } else if (activeStandard > 0) {
+        // Promote an existing standard target to golden if no other uncolored leaves remain
+        const promote = leaves.find((l) => !l.colorHex && l.target);
+        if (promote) {
+          promote.target = false;
+          promote.golden = true;
+          promote.goldenPulse = 0;
+          promote._targetSpawnedAt = simTime;
+          activeGolden += 1;
+          activeStandard -= 1;
+        }
+      }
+    }
+
+    // Fill remaining slots up to RUSH_TARGET_COUNT (3 standard + 1 golden = 4)
+    while (activeGolden + activeStandard < RUSH_TARGET_COUNT && pool.length > 0) {
+      const idx = Math.floor(Math.random() * pool.length);
+      const pick = pool.splice(idx, 1)[0];
+      pick.target = true;
+      pick.golden = false;
+      pick._targetSpawnedAt = simTime;
+      spawnPixelSparkles(pick.x, pick.y, '#7dd3fc', 6, false);
+      activeStandard += 1;
     }
   }
 
-  function rotateGoldenLeaves() {
+  function relocateStaleRushTargets() {
+    const stale = [];
+    const pool = [];
+
     for (let i = 0; i < leaves.length; i++) {
-      if (leaves[i].golden) {
-        leaves[i].golden = false;
-        leaves[i].goldenPulse = 0;
+      const l = leaves[i];
+      if (l.colorHex) continue;
+      if (l.golden || l.target) {
+        if (simTime - (l._targetSpawnedAt || 0) >= RUSH_TARGET_LIFETIME) {
+          stale.push(l);
+        }
+      } else {
+        pool.push(l);
       }
     }
-    ensureGoldenLeaves();
+
+    for (let i = 0; i < stale.length; i++) {
+      const oldLeaf = stale[i];
+      if (pool.length === 0) {
+        oldLeaf._targetSpawnedAt = simTime;
+        continue;
+      }
+      const wasGolden = Boolean(oldLeaf.golden);
+      oldLeaf.golden = false;
+      oldLeaf.goldenPulse = 0;
+      oldLeaf.target = false;
+      oldLeaf._targetSpawnedAt = 0;
+
+      const idx = Math.floor(Math.random() * pool.length);
+      const nextLeaf = pool.splice(idx, 1)[0];
+      if (wasGolden) {
+        nextLeaf.golden = true;
+        nextLeaf.goldenPulse = 0;
+        spawnPixelSparkles(nextLeaf.x, nextLeaf.y, '#fde047', 8, true);
+      } else {
+        nextLeaf.target = true;
+        spawnPixelSparkles(nextLeaf.x, nextLeaf.y, '#7dd3fc', 5, false);
+      }
+      nextLeaf._targetSpawnedAt = simTime;
+      pool.push(oldLeaf);
+    }
   }
 
   function startRushRound() {
@@ -1065,7 +1173,6 @@
     rushComboTimer = 0;
     rushLeavesLit = 0;
     rushLastTickSec = 6;
-    rushGoldenTimer = 0;
     frostWipe = null;
     lastRushEntryId = null;
     lastRushRankInfo = null;
@@ -1074,7 +1181,7 @@
     if (shareLinkPreview) shareLinkPreview.classList.add('hidden');
     zenBanner.classList.add('hidden');
     clearAllLeavesImmediate();
-    ensureGoldenLeaves();
+    ensureRushTargets();
 
     updateModeUI();
     updateRushHud();
@@ -1085,10 +1192,11 @@
     }
 
     spawnPopup(width * 0.5, height * 0.42, 'GO!', '#fde047', 1.6);
+    showToast('Tap the glowing leaves! ⚡', 2200);
   }
 
   function checkRushBoardClear() {
-    if (!rushActive || leaves.length === 0) return;
+    if (!rushActive || leaves.length === 0) return false;
     if (getColoredCount() >= leaves.length) {
       rushScore += 300;
       updateRushHud();
@@ -1110,9 +1218,10 @@
       }
 
       clearAllLeavesImmediate();
-      ensureGoldenLeaves();
-      rushGoldenTimer = 0;
+      ensureRushTargets();
+      return true;
     }
+    return false;
   }
 
   function endRushRound() {
@@ -1121,9 +1230,7 @@
     rushCombo = 1;
     rushComboTimer = 0;
 
-    for (let i = 0; i < leaves.length; i++) {
-      leaves[i].golden = false;
-    }
+    clearRushFlags();
 
     const isNewBest = rushScore > rushBestScore && rushScore > 0;
     if (isNewBest) {
@@ -1183,9 +1290,7 @@
     mode = 'zen';
     rushActive = false;
     rushModal.classList.add('hidden');
-    for (let i = 0; i < leaves.length; i++) {
-      leaves[i].golden = false;
-    }
+    clearRushFlags();
     updateModeUI();
     updateZenHud();
   }
@@ -1206,13 +1311,13 @@
   // Snapshot Save & Toast Notification
   // =========================================================================
 
-  function showToast(message) {
+  function showToast(message, durationMs) {
     toastMsg.textContent = message;
     toastMsg.classList.remove('hidden');
     clearTimeout(toastTimeout);
     toastTimeout = setTimeout(() => {
       toastMsg.classList.add('hidden');
-    }, 2000);
+    }, durationMs || 2000);
   }
 
   function saveSnapshotPNG() {
@@ -1315,6 +1420,17 @@
     }
 
     pullingCord = false;
+
+    // Rush Mode is strictly Tap-Only (no dragging)
+    if (mode === 'rush') {
+      isPainting = false;
+      lastPointer = null;
+      lastPaintedLeafId = null;
+      handleRushTap(x, y);
+      return;
+    }
+
+    // Zen Mode supports Tap & Glide coloring
     isPainting = true;
     lastPointer = { x, y };
     lastPaintedLeafId = null;
@@ -1334,6 +1450,9 @@
       }
       return;
     }
+
+    // Never drag-paint in Rush mode
+    if (mode === 'rush') return;
 
     if (isPainting && lastPointer) {
       paintAlongSegment(lastPointer.x, lastPointer.y, x, y);
@@ -1356,7 +1475,7 @@
       } else if (action === 'reset') {
         triggerFrostWipe(() => {
           if (mode === 'rush' && rushActive) {
-            ensureGoldenLeaves();
+            ensureRushTargets();
           }
           updateZenHud();
         });
@@ -1391,6 +1510,9 @@
       if (leaf.golden) {
         leaf.goldenPulse = (leaf.goldenPulse || 0) + dt * 4.2;
       }
+      if (leaf.missFlash > 0) {
+        leaf.missFlash = Math.max(0, leaf.missFlash - dt * 2.8);
+      }
     }
 
     for (let i = shimmerQueue.length - 1; i >= 0; i--) {
@@ -1421,12 +1543,14 @@
 
       for (let i = 0; i < leaves.length; i++) {
         const l = leaves[i];
-        if (l.colorHex && l.y <= frostWipe.y) {
+        if ((l.colorHex || l.target || l.golden) && l.y <= frostWipe.y) {
           l.colorHex = null;
           l.fillAnim = 0;
           l.glow = 0;
           l.shimmer = 0;
           l.golden = false;
+          l.target = false;
+          l.missFlash = 0;
         }
       }
       updateZenHud();
@@ -1449,11 +1573,7 @@
         }
       }
 
-      rushGoldenTimer += dt;
-      if (rushGoldenTimer >= GOLDEN_RESPAWN_INTERVAL) {
-        rushGoldenTimer = 0;
-        rotateGoldenLeaves();
-      }
+      relocateStaleRushTargets();
 
       const ceilSec = Math.ceil(rushTimeLeft);
       if (ceilSec <= 5 && ceilSec >= 1 && ceilSec < rushLastTickSec) {

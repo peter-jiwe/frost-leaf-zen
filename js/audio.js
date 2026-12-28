@@ -758,6 +758,40 @@
       }
     },
 
+    playRushMiss: function () {
+      try {
+        const audioCtx = ensureContext();
+        if (!audioCtx || !isReady()) return;
+
+        const now = audioCtx.currentTime;
+        const dur = 0.11;
+
+        const osc = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        const env = audioCtx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(165, now);
+        osc.frequency.exponentialRampToValueAtTime(105, now + dur);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(420, now);
+
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(0.16, now + 0.008);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        osc.connect(filter);
+        filter.connect(env);
+        env.connect(sfxGain);
+
+        osc.start(now);
+        osc.stop(now + dur + 0.03);
+      } catch (e) {
+        // Never throw
+      }
+    },
+
     playRushEnd: function (isNewBest) {
       try {
         const audioCtx = ensureContext();

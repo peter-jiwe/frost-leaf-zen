@@ -258,6 +258,8 @@
             shimmer: 0,
             golden: false,
             goldenPulse: 0,
+            target: false,
+            missFlash: 0,
             seed: rand()
           });
           placedCircles.push(circles);
@@ -1012,6 +1014,8 @@
     const glowAmt = clamp(leaf.glow || 0, 0, 1.5);
     const shimmerAmt = clamp(leaf.shimmer || 0, 0, 1);
     const isGolden = Boolean(leaf.golden);
+    const isTarget = Boolean(leaf.target) && !isGolden && !isColored;
+    const missFlash = clamp(leaf.missFlash || 0, 0, 1);
 
     // Smooth pop-in scale animation when a leaf is colored
     let scale = 1;
@@ -1022,6 +1026,9 @@
     if (isGolden) {
       const gPulse = 0.5 + 0.5 * Math.sin(t * 5.2 + (leaf.goldenPulse || 0) + leaf.seed * 6.28);
       scale *= 1 + gPulse * 0.055;
+    } else if (isTarget) {
+      const tPulse = 0.5 + 0.5 * Math.sin(t * 4.6 + leaf.seed * 6.28);
+      scale *= 1 + tPulse * 0.042;
     }
 
     const halfLen = leaf.length * 0.5;
@@ -1042,7 +1049,7 @@
     ctx.lineJoin = 'round';
 
     // -------------------------------------------------------------------------
-    // A. Golden Bonus Beacon Halo (Competitive Rush mode — high contrast on all 3 themes)
+    // A. Golden Bonus Beacon Halo OR Crystalline Target Beacon Halo (Rush mode)
     // -------------------------------------------------------------------------
     if (isGolden) {
       const pulse = 0.5 + 0.5 * Math.sin(t * 5.8 + (leaf.goldenPulse || 0) + leaf.seed * 6.28);
@@ -1054,6 +1061,18 @@
       ctx.fillStyle = goldHalo;
       ctx.beginPath();
       ctx.ellipse(0, 0, halfLen * (1.44 + pulse * 0.20), halfWid * (1.85 + pulse * 0.25), 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (isTarget) {
+      // Inviting pulsing crystalline cyan-ice / pearl halo (distinct from warm gold bonus)
+      const pulse = 0.5 + 0.5 * Math.sin(t * 4.8 + leaf.seed * 6.28);
+      const haloR = Math.max(halfLen, halfWid) * (1.30 + pulse * 0.24);
+      const targetHalo = ctx.createRadialGradient(0, 0, halfWid * 0.15, 0, 0, haloR);
+      targetHalo.addColorStop(0.0, `rgba(175, 248, 255, ${(0.56 + pulse * 0.24).toFixed(3)})`);
+      targetHalo.addColorStop(0.48, `rgba(56, 214, 248, ${(0.30 + pulse * 0.18).toFixed(3)})`);
+      targetHalo.addColorStop(1.0, 'rgba(40, 196, 240, 0)');
+      ctx.fillStyle = targetHalo;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, halfLen * (1.38 + pulse * 0.18), halfWid * (1.76 + pulse * 0.22), 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -1105,6 +1124,17 @@
         goldFill.addColorStop(0.55, `rgba(255, 212, 68, ${(0.38 + pulse * 0.18).toFixed(3)})`);
         goldFill.addColorStop(1.0, `rgba(240, 168, 18, ${(0.28 + pulse * 0.14).toFixed(3)})`);
         ctx.fillStyle = goldFill;
+        ctx.fill();
+      } else if (isTarget) {
+        const pulse = 0.5 + 0.5 * Math.sin(t * 4.8 + leaf.seed * 6.28);
+        const targetFill = ctx.createRadialGradient(
+          -halfLen * 0.1, -halfWid * 0.14, halfWid * 0.08,
+          0, 0, Math.max(halfLen, halfWid) * 1.05
+        );
+        targetFill.addColorStop(0.0, `rgba(235, 254, 255, ${(0.44 + pulse * 0.18).toFixed(3)})`);
+        targetFill.addColorStop(0.58, `rgba(104, 232, 255, ${(0.28 + pulse * 0.16).toFixed(3)})`);
+        targetFill.addColorStop(1.0, `rgba(42, 198, 238, ${(0.20 + pulse * 0.12).toFixed(3)})`);
+        ctx.fillStyle = targetFill;
         ctx.fill();
       }
     } else {
@@ -1212,7 +1242,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // F. Golden Pulsing Outline, White-Gold Inner Rim & Sparkle Beacons
+    // F. Golden / Crystalline Target Pulsing Rim & Miss Flash Feedback
     // -------------------------------------------------------------------------
     if (isGolden) {
       const pulse = 0.5 + 0.5 * Math.sin(t * 5.8 + (leaf.goldenPulse || 0) + leaf.seed * 6.28);
@@ -1239,6 +1269,41 @@
       drawSparkleStar(ctx, halfLen * 0.92, -halfWid * 0.28, (5.2 + sp1 * 4.0) * lineScale, 0.98, '#fffbe0');
       drawSparkleStar(ctx, -halfLen * 0.42, halfWid * 0.78, (3.8 + sp2 * 3.0) * lineScale, 0.92, '#ffd84d');
       drawSparkleStar(ctx, halfLen * 0.18, -halfWid * 0.82, (3.2 + sp3 * 2.6) * lineScale, 0.88, '#fff6bd');
+    } else if (isTarget) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 4.8 + leaf.seed * 6.28);
+      ctx.save();
+      traceLeafSilhouette(ctx, leaf, halfLen, halfWid, bend, sprigLeaves);
+      // Crisp bright pulsing cyan-ice outer glow rim
+      ctx.strokeStyle = `rgba(64, 224, 255, ${(0.82 + pulse * 0.18).toFixed(3)})`;
+      ctx.lineWidth = (2.3 + pulse * 0.9) * lineScale;
+      ctx.shadowColor = 'rgba(42, 212, 255, 0.92)';
+      ctx.shadowBlur = 10 + pulse * 8;
+      ctx.stroke();
+
+      // Luminous pearl-white inner highlight rim so target pops on frost, dusk & aurora
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = `rgba(240, 253, 255, ${(0.86 + pulse * 0.14).toFixed(3)})`;
+      ctx.lineWidth = (1.05 + pulse * 0.3) * lineScale;
+      ctx.stroke();
+      ctx.restore();
+
+      // Subtle crystalline ice sparkle at the leaf tip
+      const sp = 0.45 + 0.55 * Math.sin(t * 6.2 + leaf.seed * 10);
+      drawSparkleStar(ctx, halfLen * 0.86, -halfWid * 0.24, (3.6 + sp * 2.6) * lineScale, 0.92, '#e6fcff');
+    }
+
+    // Soft coral-rose outline flash when tapping a non-target leaf in Rush mode
+    if (missFlash > 0.01) {
+      ctx.save();
+      traceLeafSilhouette(ctx, leaf, halfLen, halfWid, bend, sprigLeaves);
+      ctx.fillStyle = `rgba(244, 63, 94, ${(missFlash * 0.18).toFixed(3)})`;
+      ctx.fill();
+      ctx.strokeStyle = `rgba(244, 63, 94, ${(missFlash * 0.85).toFixed(3)})`;
+      ctx.lineWidth = (2.2 + missFlash * 0.8) * lineScale;
+      ctx.shadowColor = `rgba(244, 63, 94, ${(missFlash * 0.7).toFixed(3)})`;
+      ctx.shadowBlur = 8 * missFlash;
+      ctx.stroke();
+      ctx.restore();
     }
 
     // Extra crystalline star glint on active shimmer
