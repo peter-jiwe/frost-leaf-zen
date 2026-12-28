@@ -1153,9 +1153,10 @@
     shimmerQueue.length = 0;
     shimmerWaveSweep = { progress: 0 };
 
+    const hasColored = getColoredCount() > 0;
     for (let i = 0; i < leaves.length; i++) {
       const leaf = leaves[i];
-      if (!leaf.colorHex) continue;
+      if (hasColored && !leaf.colorHex) continue;
       const diag = (leaf.x / Math.max(1, width) + leaf.y / Math.max(1, height)) * 0.5;
       shimmerQueue.push({
         leaf,
@@ -1171,8 +1172,14 @@
     }
   }
 
-  function triggerFrostWipe(onComplete, announcePattern) {
+  function triggerFrostWipe(onComplete, options) {
     if (frostWipe) return;
+    const opts = typeof options === 'boolean'
+      ? { newPattern: true, announce: options }
+      : (options || {});
+    const swapPattern = opts.newPattern !== false;
+    const announce = Boolean(opts.announce);
+
     shimmerQueue.length = 0;
     zenCompleted = false;
     zenBanner.classList.add('hidden');
@@ -1182,7 +1189,7 @@
     let oldBgCanvas = null;
     let nextLeaves = leaves;
 
-    if (leavesAPI && typeof leavesAPI.generateLayout === 'function') {
+    if (swapPattern && leavesAPI && typeof leavesAPI.generateLayout === 'function') {
       if (typeof leavesAPI.captureBackgroundSnapshot === 'function') {
         oldBgCanvas = leavesAPI.captureBackgroundSnapshot(width, height);
       }
@@ -1195,6 +1202,7 @@
       prevY: -20,
       duration: 0.72,
       elapsed: 0,
+      swapPattern,
       oldLeaves,
       nextLeaves,
       oldBgCanvas,
@@ -1206,8 +1214,12 @@
       audio.playFrostWipe();
     }
 
-    if (announcePattern) {
-      showToast(`Fresh frost pane ${currentPatternIndex + 1} / ${getPatternCount()} ❄️`, 1500);
+    if (announce) {
+      if (swapPattern) {
+        showToast(`Fresh frost pane ${currentPatternIndex + 1} / ${getPatternCount()} ❄️`, 1500);
+      } else {
+        showToast('Pane cleared ❄️', 1300);
+      }
     }
   }
 
@@ -1711,20 +1723,21 @@
           : null;
 
       if (action === 'shimmer') {
-        if (getColoredCount() === 0 && mode === 'zen') {
-          // On a blank pane, tapping the cord immediately sweeps in a fresh leaf pattern
-          triggerFrostWipe(() => updateZenHud(), true);
-        } else {
-          triggerShimmerWave(true);
-          showToast('Pull cord down for a fresh pane ↓', 1700);
-        }
-      } else if (action === 'reset') {
+        triggerShimmerWave(true);
+      } else if (action === 'clear') {
         triggerFrostWipe(() => {
           if (mode === 'rush' && rushActive) {
             ensureRushTargets();
           }
           updateZenHud();
-        }, true);
+        }, { newPattern: false, announce: true });
+      } else if (action === 'new-pattern' || action === 'reset') {
+        triggerFrostWipe(() => {
+          if (mode === 'rush' && rushActive) {
+            ensureRushTargets();
+          }
+          updateZenHud();
+        }, { newPattern: true, announce: true });
       }
     }
 
@@ -1787,8 +1800,26 @@
 
       spawnFrostPixels(frostWipe.y, 4);
 
+      if (!frostWipe.swapPattern) {
+        for (let i = 0; i < leaves.length; i++) {
+          const l = leaves[i];
+          if ((l.colorHex || l.target || l.golden) && l.y <= frostWipe.y) {
+            l.colorHex = null;
+            l.fillAnim = 0;
+            l.glow = 0;
+            l.shimmer = 0;
+            l.golden = false;
+            l.target = false;
+            l.missFlash = 0;
+          }
+        }
+        updateZenHud();
+      }
+
       if (t >= 1) {
-        leaves = frostWipe.nextLeaves || leaves;
+        if (frostWipe.swapPattern) {
+          leaves = frostWipe.nextLeaves || leaves;
+        }
         const cb = frostWipe.onDone;
         frostWipe = null;
         updateZenHud();
@@ -1860,7 +1891,7 @@
     ctx.scale(dpr, dpr);
 
     const leavesAPI = getLeavesAPI();
-    if (frostWipe && leavesAPI && typeof leavesAPI.drawLeaf === 'function') {
+    if (frostWipe && frostWipe.swapPattern && leavesAPI && typeof leavesAPI.drawLeaf === 'function') {
       const wy = Math.max(0, Math.min(height, frostWipe.y));
 
       // Below wipe line: outgoing pane (old background + old painted/unpainted leaves)

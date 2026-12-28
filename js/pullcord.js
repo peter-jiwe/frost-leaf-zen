@@ -1,10 +1,11 @@
 (function () {
   'use strict';
 
-  const RESET_THRESHOLD = 60;   // px pulled beyond restLength to trigger reset
-  const RING_START_PULL = 18;   // px pulled beyond restLength before showing progress ring
-  const MAX_EXTRA_PULL = 148;   // max rubbery stretch beyond restLength
-  const HIT_RADIUS = 38;        // generous touch hit area around tassel
+  const CLEAR_THRESHOLD = 48;       // medium pull: clear/refresh current board
+  const NEW_PATTERN_THRESHOLD = 105; // full pull: reveal a fresh leaf pattern
+  const RING_START_PULL = 16;       // px pulled beyond restLength before showing progress ring
+  const MAX_EXTRA_PULL = 165;       // max rubbery stretch beyond restLength
+  const HIT_RADIUS = 38;            // generous touch hit area around tassel
 
   // Physics constants
   const K_LENGTH = 175;         // vertical spring stiffness
@@ -58,8 +59,8 @@
       targetLength = Math.max(state.restLength - 22, rawDist);
     } else {
       const over = rawDist - state.restLength;
-      // Soft asymptotic curve so user can reliably cross RESET_THRESHOLD (95px) with a deliberate tug
-      const resisted = MAX_EXTRA_PULL * (1 - Math.exp(-over / 115));
+      // Smooth progressive resistance so both Medium (clear) and Full (new pattern) feel tactile & reachable
+      const resisted = MAX_EXTRA_PULL * (1 - Math.exp(-over / 120));
       targetLength = state.restLength + resisted;
     }
 
@@ -144,7 +145,7 @@
       const prevLength = state.length;
       const prevTheta = state.theta;
 
-      state.length += (targets.length - state.length) * 0.55;
+      state.length += (targets.length - state.length) * 0.68;
       state.theta += (targets.theta - state.theta) * 0.45;
       state.vLength = clamp((state.length - prevLength) * 28, -500, 500);
       state.omega = clamp((state.theta - prevTheta) * 18, -6, 6);
@@ -157,23 +158,27 @@
     handlePointerUp: function () {
       if (!state.dragging) return null;
 
-      const pulled = Math.max(state.peakPull, Math.max(0, state.length - state.restLength));
+      // Use current release pull so easing back to a gentler stage matches the ring indicator
+      const pulled = Math.max(0, state.length - state.restLength);
       state.dragging = false;
 
       // Impart lively spring recoil & subtle playful pendulum sway on release
-      if (pulled < 12) {
-        // Quick tap on tassel gives a cute little bounce & sway
+      if (pulled < 14) {
+        // Quick tap / light tug on tassel gives a cute bounce & sway
         state.vLength += 155;
         state.omega += (Math.random() < 0.5 ? -1 : 1) * 1.15;
       } else {
-        state.vLength -= Math.min(pulled * 3.8, 380);
+        state.vLength -= Math.min(pulled * 3.6, 380);
         state.omega += -state.theta * 2.4 + (Math.random() - 0.5) * 0.6;
       }
 
       state.pullAmount = 0;
       state.peakPull = 0;
-      if (pulled >= RESET_THRESHOLD) {
-        return 'reset';
+      if (pulled >= NEW_PATTERN_THRESHOLD) {
+        return 'new-pattern';
+      }
+      if (pulled >= CLEAR_THRESHOLD) {
+        return 'clear';
       }
       return 'shimmer';
     },
@@ -286,12 +291,22 @@
       ctx.translate(pos.x, pos.y);
       ctx.rotate(-state.theta);
 
-      const isReadyReset = state.dragging && state.pullAmount >= RESET_THRESHOLD;
+      const isReadyClear = state.dragging && state.pullAmount >= CLEAR_THRESHOLD;
+      const isReadyNewPattern = state.dragging && state.pullAmount >= NEW_PATTERN_THRESHOLD;
 
-      // Subtle glow behind tassel when reset threshold is reached
-      if (isReadyReset) {
+      // Subtle glow behind tassel when a reset stage is reached
+      if (isReadyNewPattern) {
+        const glowGrad = ctx.createRadialGradient(0, 0, 6, 0, 0, 30);
+        glowGrad.addColorStop(0, 'rgba(192, 132, 252, 0.72)');
+        glowGrad.addColorStop(0.55, 'rgba(92, 200, 255, 0.38)');
+        glowGrad.addColorStop(1, 'rgba(92, 200, 255, 0)');
+        ctx.beginPath();
+        ctx.arc(0, 0, 30, 0, Math.PI * 2);
+        ctx.fillStyle = glowGrad;
+        ctx.fill();
+      } else if (isReadyClear) {
         const glowGrad = ctx.createRadialGradient(0, 0, 6, 0, 0, 26);
-        glowGrad.addColorStop(0, 'rgba(251, 191, 36, 0.55)');
+        glowGrad.addColorStop(0, 'rgba(251, 191, 36, 0.58)');
         glowGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
         ctx.beginPath();
         ctx.arc(0, 0, 26, 0, Math.PI * 2);
@@ -331,8 +346,12 @@
       ctx.shadowOffsetY = 0;
 
       // Subtle rim outline
-      ctx.strokeStyle = isReadyReset ? 'rgba(254, 240, 138, 0.9)' : 'rgba(92, 54, 22, 0.55)';
-      ctx.lineWidth = isReadyReset ? 1.5 : 1;
+      ctx.strokeStyle = isReadyNewPattern
+        ? 'rgba(232, 214, 255, 0.96)'
+        : isReadyClear
+          ? 'rgba(254, 240, 138, 0.9)'
+          : 'rgba(92, 54, 22, 0.55)';
+      ctx.lineWidth = (isReadyNewPattern || isReadyClear) ? 1.6 : 1;
       ctx.stroke();
 
       // Specular wood highlight along left curve
@@ -362,13 +381,17 @@
 
       ctx.restore();
 
-      // 4. Circular "Pull to clear" progress ring near tassel once pulled > 35px
+      // 4. Two-stage circular progress ring near tassel once pulled > RING_START_PULL
+      //    Stage 1 (Medium): CLEAR current board   |   Stage 2 (Full): NEW PANE pattern
       if (state.ringAlpha > 0.02) {
-        const progress = clamp((state.pullAmount - RING_START_PULL) / (RESET_THRESHOLD - RING_START_PULL), 0, 1);
-        const ready = progress >= 1;
-        const ringX = Math.max(44, pos.x - 52);
+        const stage1 = clamp((state.pullAmount - RING_START_PULL) / (CLEAR_THRESHOLD - RING_START_PULL), 0, 1);
+        const stage2 = clamp((state.pullAmount - CLEAR_THRESHOLD) / (NEW_PATTERN_THRESHOLD - CLEAR_THRESHOLD), 0, 1);
+        const readyClear = state.pullAmount >= CLEAR_THRESHOLD;
+        const readyNew = state.pullAmount >= NEW_PATTERN_THRESHOLD;
+
+        const ringX = Math.max(48, pos.x - 54);
         const ringY = clamp(pos.y, 64, state.height - 90);
-        const ringR = 23;
+        const ringR = 25;
 
         ctx.save();
         ctx.globalAlpha = state.ringAlpha;
@@ -376,39 +399,67 @@
         // Frosted dark-glass pill backdrop
         ctx.beginPath();
         ctx.arc(ringX, ringY, ringR + 4, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = readyNew
+          ? 'rgba(192, 132, 252, 0.55)'
+          : readyClear
+            ? 'rgba(251, 191, 36, 0.42)'
+            : 'rgba(255, 255, 255, 0.18)';
+        ctx.lineWidth = 1.2;
         ctx.stroke();
 
         // Background track ring
         ctx.beginPath();
         ctx.arc(ringX, ringY, ringR - 2, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
         ctx.lineWidth = 3.5;
         ctx.stroke();
 
-        // Active progress arc
+        // Stage 1 arc (Cyan -> Warm Gold when Clear is reached)
         const startAng = -Math.PI * 0.5;
-        const endAng = startAng + progress * Math.PI * 2;
         ctx.beginPath();
-        ctx.arc(ringX, ringY, ringR - 2, startAng, endAng);
-        ctx.strokeStyle = ready ? '#fbbf24' : '#7dd3fc';
+        ctx.arc(ringX, ringY, ringR - 2, startAng, startAng + stage1 * Math.PI * 2);
+        ctx.strokeStyle = readyClear ? '#fbbf24' : '#7dd3fc';
         ctx.lineWidth = 3.5;
         ctx.lineCap = 'round';
         ctx.stroke();
 
-        // Crisp label inside ring
-        ctx.fillStyle = ready ? '#fef08a' : '#e2e8f0';
-        ctx.font = '600 9.5px system-ui, -apple-system, sans-serif';
+        // Stage 2 arc (Frost Violet/Cyan sweeping over the gold ring as you pull further)
+        if (readyClear && stage2 > 0.01) {
+          ctx.beginPath();
+          ctx.arc(ringX, ringY, ringR - 2, startAng, startAng + stage2 * Math.PI * 2);
+          ctx.strokeStyle = readyNew ? '#c084fc' : '#5cc8ff';
+          ctx.lineWidth = 3.8;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
+
+        // Crisp 2-line label inside ring
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(ready ? 'FRESH!' : 'PULL', ringX, ringY - 4);
-
-        ctx.fillStyle = ready ? '#fde68a' : 'rgba(203, 213, 225, 0.85)';
-        ctx.font = '500 8px system-ui, -apple-system, sans-serif';
-        ctx.fillText(ready ? 'release' : 'new pane', ringX, ringY + 6.5);
+        if (readyNew) {
+          ctx.fillStyle = '#e9d5ff';
+          ctx.font = '700 8.5px system-ui, -apple-system, sans-serif';
+          ctx.fillText('NEW PANE', ringX, ringY - 4);
+          ctx.fillStyle = '#bae6fd';
+          ctx.font = '500 7.5px system-ui, -apple-system, sans-serif';
+          ctx.fillText('release!', ringX, ringY + 6.5);
+        } else if (readyClear) {
+          ctx.fillStyle = '#fef08a';
+          ctx.font = '700 9px system-ui, -apple-system, sans-serif';
+          ctx.fillText('CLEAR!', ringX, ringY - 4);
+          ctx.fillStyle = 'rgba(253, 230, 138, 0.88)';
+          ctx.font = '500 7.5px system-ui, -apple-system, sans-serif';
+          ctx.fillText('or pull ↓', ringX, ringY + 6.5);
+        } else {
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = '600 9px system-ui, -apple-system, sans-serif';
+          ctx.fillText('PULL', ringX, ringY - 4);
+          ctx.fillStyle = 'rgba(203, 213, 225, 0.85)';
+          ctx.font = '500 7.5px system-ui, -apple-system, sans-serif';
+          ctx.fillText('to clear', ringX, ringY + 6.5);
+        }
 
         ctx.restore();
       }
