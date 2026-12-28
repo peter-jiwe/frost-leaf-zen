@@ -2,7 +2,7 @@
   'use strict';
 
   // =========================================================================
-  // Constants & Jewel Palette
+  // Constants, Jewel Palette, Zen Themes & Community Ladder
   // =========================================================================
 
   const JEWEL_COLORS = [
@@ -15,7 +15,34 @@
     '#06b6d4', // Frost Cyan
   ];
 
+  const ZEN_THEMES = [
+    { id: 'frost', name: 'Morning Frost', shortName: 'Frost', icon: '❄️' },
+    { id: 'sunset', name: 'Sunset Amber', shortName: 'Sunset', icon: '🌅' },
+    { id: 'aurora', name: 'Midnight Aurora', shortName: 'Aurora', icon: '🌌' },
+  ];
+
+  const COMMUNITY_LADDER = [
+    { id: 'c-1', name: 'Solstice', score: 2800, leaves: 68, isCommunity: true },
+    { id: 'c-2', name: 'Aurelia', score: 2420, leaves: 61, isCommunity: true },
+    { id: 'c-3', name: 'Kestrel', score: 2100, leaves: 54, isCommunity: true },
+    { id: 'c-4', name: 'Sora', score: 1840, leaves: 48, isCommunity: true },
+    { id: 'c-5', name: 'Rowan', score: 1620, leaves: 43, isCommunity: true },
+    { id: 'c-6', name: 'Lumi', score: 1410, leaves: 39, isCommunity: true },
+    { id: 'c-7', name: 'Pip', score: 1220, leaves: 34, isCommunity: true },
+    { id: 'c-8', name: 'Mina', score: 1050, leaves: 30, isCommunity: true },
+    { id: 'c-9', name: 'Bram', score: 890, leaves: 26, isCommunity: true },
+    { id: 'c-10', name: 'Tessa', score: 740, leaves: 22, isCommunity: true },
+    { id: 'c-11', name: 'Nori', score: 610, leaves: 19, isCommunity: true },
+    { id: 'c-12', name: 'Jun', score: 490, leaves: 16, isCommunity: true },
+    { id: 'c-13', name: 'Clover', score: 410, leaves: 14, isCommunity: true },
+    { id: 'c-14', name: 'Wren', score: 350, leaves: 12, isCommunity: true },
+  ];
+
   const STORAGE_BEST_KEY = 'frostLeafZen_rushBest';
+  const STORAGE_THEME_KEY = 'frostLeafZen_theme';
+  const STORAGE_NAME_KEY = 'frostLeafZen_playerName';
+  const STORAGE_LADDER_KEY = 'frostLeafZen_leaderboard';
+
   const RUSH_DURATION = 30.0;
   const COMBO_WINDOW = 1.2;
   const MAX_COMBO = 5;
@@ -46,6 +73,10 @@
   const timerMetricEl = rushTimerEl ? rushTimerEl.closest('.timer-metric') : null;
   const comboMetricEl = rushComboEl ? rushComboEl.closest('.combo-metric') : null;
 
+  const btnTheme = document.getElementById('btn-theme');
+  const themeIconEl = document.getElementById('theme-icon');
+  const themeLabelEl = document.getElementById('theme-label');
+
   const btnSave = document.getElementById('btn-save');
   const btnMute = document.getElementById('btn-mute');
   const iconSoundOn = document.getElementById('icon-sound-on');
@@ -60,10 +91,28 @@
   const rushModal = document.getElementById('rush-modal');
   const rushNewBestBadge = document.getElementById('rush-new-best-badge');
   const modalFinalScore = document.getElementById('modal-final-score');
+  const modalRankText = document.getElementById('modal-rank-text');
+  const modalRankTitle = document.getElementById('modal-rank-title');
   const modalBestScore = document.getElementById('modal-best-score');
   const modalLeavesLit = document.getElementById('modal-leaves-lit');
+  const modalLadderEl = document.getElementById('modal-ladder');
+  const rushPlayerNameInput = document.getElementById('rush-player-name');
+  const btnRushShare = document.getElementById('btn-rush-share');
+  const shareLinkPreview = document.getElementById('share-link-preview');
+  const shareLinkText = document.getElementById('share-link-text');
   const btnRushAgain = document.getElementById('btn-rush-again');
   const btnRushZen = document.getElementById('btn-rush-zen');
+
+  const sharedScoreModal = document.getElementById('shared-score-modal');
+  const sharedModalTitle = document.getElementById('shared-modal-title');
+  const sharedFinalScore = document.getElementById('shared-final-score');
+  const sharedRankText = document.getElementById('shared-rank-text');
+  const sharedRankTitle = document.getElementById('shared-rank-title');
+  const sharedLeavesLit = document.getElementById('shared-leaves-lit');
+  const sharedThemeBadge = document.getElementById('shared-theme-badge');
+  const sharedLadderEl = document.getElementById('shared-ladder');
+  const btnSharedNewGame = document.getElementById('btn-shared-new-game');
+  const btnSharedChallenge = document.getElementById('btn-shared-challenge');
 
   const swatchButtons = Array.from(document.querySelectorAll('.swatch'));
 
@@ -93,6 +142,7 @@
 
   let hasEnteredGame = false;
   let mode = 'zen'; // 'zen' | 'rush'
+  let currentTheme = loadSavedTheme();
   let selectedColor = 'rainbow'; // 'rainbow' or hex string
   let rainbowIndex = 0;
 
@@ -124,6 +174,11 @@
   let rushLastTickSec = 6;
   let rushGoldenTimer = 0;
   let rushBestScore = loadBestScore();
+  let lastRushEntryId = null;
+  let lastRushRankInfo = null;
+
+  // Leaderboard State
+  let savedScores = loadSavedScores();
 
   // Animation Loop State
   let simTime = 0;
@@ -148,8 +203,328 @@
     try {
       window.localStorage.setItem(STORAGE_BEST_KEY, String(score));
     } catch (_err) {
-      // Ignore storage quota / privacy errors
+      // Ignore storage errors
     }
+  }
+
+  function getThemeMeta(themeId) {
+    return ZEN_THEMES.find((t) => t.id === themeId) || ZEN_THEMES[0];
+  }
+
+  function loadSavedTheme() {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_THEME_KEY);
+      if (ZEN_THEMES.some((t) => t.id === raw)) return raw;
+    } catch (_err) {
+      // Ignore storage errors
+    }
+    return 'frost';
+  }
+
+  function saveTheme(themeId) {
+    try {
+      window.localStorage.setItem(STORAGE_THEME_KEY, themeId);
+    } catch (_err) {
+      // Ignore storage errors
+    }
+  }
+
+  function sanitizeName(raw) {
+    const cleaned = String(raw || '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 18);
+    return cleaned || 'Player';
+  }
+
+  function loadPlayerName() {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_NAME_KEY);
+      return raw ? raw.slice(0, 18) : '';
+    } catch (_err) {
+      return '';
+    }
+  }
+
+  function savePlayerName(name) {
+    try {
+      window.localStorage.setItem(STORAGE_NAME_KEY, String(name || '').slice(0, 18));
+    } catch (_err) {
+      // Ignore storage errors
+    }
+  }
+
+  function loadSavedScores() {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_LADDER_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .filter((e) => e && typeof e.score === 'number' && Number.isFinite(e.score))
+        .slice(0, 24);
+    } catch (_err) {
+      return [];
+    }
+  }
+
+  function persistSavedScores() {
+    try {
+      const trimmed = savedScores
+        .slice()
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 20);
+      savedScores = trimmed;
+      window.localStorage.setItem(STORAGE_LADDER_KEY, JSON.stringify(trimmed));
+    } catch (_err) {
+      // Ignore storage errors
+    }
+  }
+
+  // =========================================================================
+  // Ranked Leaderboard & Shareable Score URL Helpers
+  // =========================================================================
+
+  function getCombinedLadder() {
+    return COMMUNITY_LADDER.concat(savedScores).sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      return (b.ts || 0) - (a.ts || 0);
+    });
+  }
+
+  function getRankTitle(rank, percentile) {
+    if (rank === 1) return 'Grand Frost Legend';
+    if (rank <= 3) return 'Frost Master';
+    if (percentile >= 75) return 'Stained-Glass Artisan';
+    if (percentile >= 50) return 'Winter Luminary';
+    if (percentile >= 25) return 'Frost Painter';
+    return 'Snowfall Seeker';
+  }
+
+  function computeRank(score, existingEntryId) {
+    const ladder = getCombinedLadder();
+    const hasEntry = existingEntryId && ladder.some((e) => e.id === existingEntryId);
+    let rank = 1;
+    for (let i = 0; i < ladder.length; i++) {
+      const entry = ladder[i];
+      if (existingEntryId && entry.id === existingEntryId) {
+        rank = i + 1;
+        break;
+      }
+      if (entry.score > score) {
+        rank += 1;
+      }
+    }
+    const total = hasEntry ? ladder.length : ladder.length + 1;
+    const percentile = total > 1
+      ? Math.max(0, Math.min(100, Math.round(((total - rank) / (total - 1)) * 100)))
+      : 100;
+    const title = getRankTitle(rank, percentile);
+    return { rank, total, percentile, title };
+  }
+
+  function recordScoreToLadder(name, score, leavesLit, themeId, source) {
+    const cleanName = sanitizeName(name);
+    const cleanScore = Math.max(0, Math.round(score));
+    const cleanLeaves = Math.max(0, Math.round(leavesLit || 0));
+
+    // Deduplicate identical incoming shared scores
+    if (source === 'shared') {
+      const existing = savedScores.find(
+        (e) => e.source === 'shared' && e.name === cleanName && e.score === cleanScore
+      );
+      if (existing) {
+        return existing;
+      }
+    }
+
+    const entry = {
+      id: `${source || 'local'}-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+      name: cleanName,
+      score: cleanScore,
+      leaves: cleanLeaves,
+      theme: themeId || currentTheme,
+      source: source || 'local',
+      ts: Date.now(),
+    };
+    savedScores.push(entry);
+    persistSavedScores();
+    return entry;
+  }
+
+  function renderLadderSnippet(containerEl, highlightId) {
+    if (!containerEl) return;
+    const ladder = getCombinedLadder();
+    const idx = ladder.findIndex((e) => e.id === highlightId);
+    const rowsToShow = [];
+
+    if (idx === -1) {
+      for (let i = 0; i < Math.min(3, ladder.length); i++) {
+        rowsToShow.push({ rank: i + 1, entry: ladder[i] });
+      }
+    } else if (idx <= 2) {
+      for (let i = 0; i < Math.min(4, ladder.length); i++) {
+        rowsToShow.push({ rank: i + 1, entry: ladder[i] });
+      }
+    } else {
+      // Show #1 plus immediate neighbors around the player
+      rowsToShow.push({ rank: 1, entry: ladder[0] });
+      const start = Math.max(1, idx - 1);
+      const end = Math.min(ladder.length - 1, idx + 1);
+      for (let i = start; i <= end; i++) {
+        rowsToShow.push({ rank: i + 1, entry: ladder[i] });
+      }
+    }
+
+    containerEl.innerHTML = '';
+    for (let i = 0; i < rowsToShow.length; i++) {
+      const { rank, entry } = rowsToShow[i];
+      const row = document.createElement('div');
+      row.className = 'ladder-row' + (entry.id === highlightId ? ' is-highlight' : '');
+
+      const left = document.createElement('div');
+      left.className = 'ladder-left';
+
+      const rankSpan = document.createElement('span');
+      rankSpan.className = 'ladder-rank mono-num';
+      rankSpan.textContent = `#${rank}`;
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'ladder-name';
+      nameSpan.textContent = entry.name;
+
+      left.appendChild(rankSpan);
+      left.appendChild(nameSpan);
+
+      const scoreSpan = document.createElement('span');
+      scoreSpan.className = 'ladder-score mono-num';
+      scoreSpan.textContent = String(entry.score);
+
+      row.appendChild(left);
+      row.appendChild(scoreSpan);
+      containerEl.appendChild(row);
+    }
+  }
+
+  function buildShareUrl(name, score, rankInfo, leavesLit, themeId) {
+    const base = `${window.location.origin}${window.location.pathname}`;
+    const params = new URLSearchParams({
+      share: '1',
+      name: sanitizeName(name),
+      score: String(Math.round(score)),
+      rank: String(rankInfo.rank),
+      total: String(rankInfo.total),
+      leaves: String(Math.round(leavesLit)),
+      theme: themeId || currentTheme,
+    });
+    return `${base}?${params.toString()}`;
+  }
+
+  async function copyTextToClipboard(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch (_err) {
+      ok = false;
+    }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  async function handleShareRushScore() {
+    const playerName = sanitizeName(rushPlayerNameInput ? rushPlayerNameInput.value : '');
+    savePlayerName(playerName);
+
+    // Sync edited name onto the saved leaderboard entry
+    if (lastRushEntryId) {
+      const entry = savedScores.find((e) => e.id === lastRushEntryId);
+      if (entry) {
+        entry.name = playerName;
+        persistSavedScores();
+        renderLadderSnippet(modalLadderEl, lastRushEntryId);
+      }
+    }
+
+    const rankInfo = lastRushRankInfo || computeRank(rushScore, lastRushEntryId);
+    const shareUrl = buildShareUrl(playerName, rushScore, rankInfo, rushLeavesLit, currentTheme);
+
+    if (shareLinkPreview && shareLinkText) {
+      shareLinkText.textContent = shareUrl;
+      shareLinkPreview.classList.remove('hidden');
+    }
+
+    const shareText = `${playerName} scored ${rushScore} pts (Rank #${rankInfo.rank} of ${rankInfo.total}) in Frost Leaf Zen Rush! Can you beat it?`;
+
+    if (navigator.share && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: 'Frost Leaf Zen — Rush Score',
+          text: shareText,
+          url: shareUrl,
+        });
+        showToast('Score shared! ✨');
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          return;
+        }
+        // Fall through to clipboard copy
+      }
+    }
+
+    try {
+      await copyTextToClipboard(shareUrl);
+      showToast('Share link copied! 🔗');
+    } catch (_err) {
+      showToast('Share link ready below!');
+    }
+  }
+
+  // =========================================================================
+  // 3 Zen Themes Switcher
+  // =========================================================================
+
+  function applyTheme(themeId, announce) {
+    const meta = getThemeMeta(themeId);
+    currentTheme = meta.id;
+    document.body.dataset.theme = currentTheme;
+    saveTheme(currentTheme);
+
+    if (themeIconEl) themeIconEl.textContent = meta.icon;
+    if (themeLabelEl) themeLabelEl.textContent = meta.shortName;
+    if (btnTheme) {
+      btnTheme.title = `Switch Zen Theme (${meta.name})`;
+      btnTheme.setAttribute('aria-label', `Zen Theme: ${meta.name}. Tap to switch.`);
+    }
+
+    const leavesAPI = getLeavesAPI();
+    if (leavesAPI && typeof leavesAPI.setTheme === 'function') {
+      leavesAPI.setTheme(currentTheme);
+    }
+
+    const audio = getAudioAPI();
+    if (audio && typeof audio.setTheme === 'function') {
+      audio.setTheme(currentTheme);
+    }
+
+    if (announce) {
+      showToast(`${meta.icon} ${meta.name}`);
+      spawnPixelSparkles(width * 0.5, height * 0.16, currentTheme === 'sunset' ? '#f5b731' : currentTheme === 'aurora' ? '#34d399' : '#7dd3fc', 10, false);
+    }
+  }
+
+  function cycleTheme() {
+    const idx = ZEN_THEMES.findIndex((t) => t.id === currentTheme);
+    const next = ZEN_THEMES[(idx + 1) % ZEN_THEMES.length];
+    applyTheme(next.id, true);
   }
 
   // =========================================================================
@@ -174,7 +549,6 @@
     if (leavesAPI && typeof leavesAPI.generateLayout === 'function') {
       const nextLeaves = leavesAPI.generateLayout(width, height) || [];
 
-      // Preserve painted colors across resize by nearest normalized position
       if (preserveColors && prevLeaves.length > 0 && nextLeaves.length > 0 && prevWidth > 0 && prevHeight > 0) {
         const coloredPrev = prevLeaves.filter((l) => l.colorHex);
         if (coloredPrev.length > 0) {
@@ -182,7 +556,7 @@
             const nl = nextLeaves[i];
             const nx = nl.x / width;
             const ny = nl.y / height;
-            let bestDist = 0.012; // normalized squared distance threshold
+            let bestDist = 0.012;
             let matched = null;
             for (let j = 0; j < coloredPrev.length; j++) {
               const pl = coloredPrev[j];
@@ -227,7 +601,6 @@
       const wDiff = Math.abs(window.innerWidth - width);
       const hDiff = Math.abs(window.innerHeight - height);
       if (wDiff < 2 && hDiff < 48) {
-        // Ignore tiny mobile URL-bar jitter when width hasn't changed
         return;
       }
       initCanvasAndLayout(true);
@@ -238,8 +611,17 @@
   }
 
   // =========================================================================
-  // Camera-Roll Fakeout -> 2D Frosted-Leaf Reveal
+  // Camera-Roll Fakeout -> 2D Frosted-Leaf Reveal & Incoming Shared View
   // =========================================================================
+
+  function revealHudAndPalette() {
+    topHud.classList.remove('hidden');
+    paletteBar.classList.remove('hidden');
+    requestAnimationFrame(() => {
+      topHud.classList.add('visible');
+      paletteBar.classList.add('visible');
+    });
+  }
 
   function enterGameFromFakeout() {
     if (hasEnteredGame) return;
@@ -248,24 +630,85 @@
     const audio = getAudioAPI();
     if (audio) {
       if (typeof audio.unlock === 'function') audio.unlock();
+      if (typeof audio.setTheme === 'function') audio.setTheme(currentTheme);
       if (typeof audio.startZenMusic === 'function') audio.startZenMusic();
     }
 
-    // Reveal the 2D frosted-leaf stage underneath and dissolve the photo
     gameStage.classList.add('revealed');
     cameraOverlay.classList.add('dissolving');
-
-    topHud.classList.remove('hidden');
-    paletteBar.classList.remove('hidden');
-
-    requestAnimationFrame(() => {
-      topHud.classList.add('visible');
-      paletteBar.classList.add('visible');
-    });
+    revealHudAndPalette();
 
     setTimeout(() => {
       cameraOverlay.classList.add('hidden');
     }, 660);
+  }
+
+  function clearShareQueryParams() {
+    try {
+      if (window.history && typeof window.history.replaceState === 'function') {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    } catch (_err) {
+      // Ignore history API restrictions
+    }
+  }
+
+  function checkIncomingSharedScore() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('share') !== '1') return false;
+
+    const rawScore = parseInt(params.get('score'), 10);
+    if (!Number.isFinite(rawScore) || rawScore < 0) return false;
+
+    const sharedName = sanitizeName(params.get('name') || 'Player');
+    const rawLeaves = parseInt(params.get('leaves'), 10);
+    const sharedLeaves = Number.isFinite(rawLeaves) && rawLeaves >= 0 ? rawLeaves : 0;
+    const sharedThemeParam = params.get('theme');
+
+    if (sharedThemeParam && ZEN_THEMES.some((t) => t.id === sharedThemeParam)) {
+      applyTheme(sharedThemeParam, false);
+    }
+
+    // Save challenger's score into local leaderboard so viewer can outrank them
+    const entry = recordScoreToLadder(sharedName, rawScore, sharedLeaves, currentTheme, 'shared');
+    const rankInfo = computeRank(rawScore, entry.id);
+    const themeMeta = getThemeMeta(currentTheme);
+
+    // Bypass Camera-Roll Fakeout and reveal the themed 2D frosted window underneath
+    hasEnteredGame = true;
+    cameraOverlay.classList.add('hidden');
+    gameStage.classList.add('revealed');
+
+    sharedModalTitle.textContent = `${sharedName}'s Rush-Zen Score`;
+    sharedFinalScore.textContent = String(rawScore);
+    sharedRankText.textContent = `Rank #${rankInfo.rank} of ${rankInfo.total}`;
+    sharedRankTitle.textContent = rankInfo.title;
+    sharedLeavesLit.textContent = String(sharedLeaves);
+    sharedThemeBadge.textContent = `${themeMeta.icon} ${themeMeta.shortName}`;
+
+    renderLadderSnippet(sharedLadderEl, entry.id);
+    sharedScoreModal.classList.remove('hidden');
+    return true;
+  }
+
+  function startFromSharedCard(startRush) {
+    clearShareQueryParams();
+    sharedScoreModal.classList.add('hidden');
+    revealHudAndPalette();
+
+    const audio = getAudioAPI();
+    if (audio) {
+      if (typeof audio.unlock === 'function') audio.unlock();
+      if (typeof audio.setTheme === 'function') audio.setTheme(currentTheme);
+      if (typeof audio.startZenMusic === 'function') audio.startZenMusic();
+    }
+
+    if (startRush) {
+      startRushRound();
+    } else {
+      clearAllLeavesImmediate();
+      switchToZenMode();
+    }
   }
 
   // =========================================================================
@@ -347,17 +790,15 @@
 
   function paintLeaf(leaf, isFreshTap) {
     if (!leaf) return;
-    if (frostWipe) return; // Wait until frost wipe finishes
+    if (frostWipe) return;
 
     const wasUncolored = !leaf.colorHex;
     const isGolden = Boolean(leaf.golden);
 
-    // Avoid repeatedly re-painting the exact same leaf during a single glide
     if (!isFreshTap && leaf.id === lastPaintedLeafId) {
       return;
     }
 
-    // In fixed-color mode, skip if already the exact same color (unless fresh tap)
     if (selectedColor !== 'rainbow' && !wasUncolored && leaf.colorHex === selectedColor) {
       if (isFreshTap) {
         leaf.shimmer = 0.75;
@@ -374,10 +815,8 @@
     leaf.shimmer = Math.max(leaf.shimmer || 0, isGolden ? 1 : 0.45);
     lastPaintedLeafId = leaf.id;
 
-    // Sparkle burst
     spawnPixelSparkles(leaf.x, leaf.y, nextColor, isGolden ? 18 : 10, isGolden);
 
-    // Chime audio
     const xNorm = Math.max(0, Math.min(1, leaf.x / Math.max(1, width)));
     const yNorm = Math.max(0, Math.min(1, leaf.y / Math.max(1, height)));
     const audio = getAudioAPI();
@@ -418,13 +857,11 @@
           ensureGoldenLeaves();
         }
       } else {
-        // Re-coloring an already lit leaf during Rush: gentle chime, no extra points
         if (audio && typeof audio.playLeafChime === 'function') {
           audio.playLeafChime(xNorm, yNorm, 0, false);
         }
       }
     } else {
-      // Zen Mode
       if (audio && typeof audio.playLeafChime === 'function') {
         audio.playLeafChime(xNorm, yNorm, rainbowIndex % 5, isGolden);
       }
@@ -543,7 +980,6 @@
 
       triggerShimmerWave(false);
 
-      // Celebratory pixel sparkle shower across the window
       for (let i = 0; i < 6; i++) {
         const sx = width * (0.15 + Math.random() * 0.7);
         const sy = height * (0.18 + Math.random() * 0.62);
@@ -588,7 +1024,6 @@
   }
 
   function rotateGoldenLeaves() {
-    // Clear existing uncolored golden flags and pick fresh targets every ~3.5s
     for (let i = 0; i < leaves.length; i++) {
       if (leaves[i].golden) {
         leaves[i].golden = false;
@@ -609,8 +1044,11 @@
     rushLastTickSec = 6;
     rushGoldenTimer = 0;
     frostWipe = null;
+    lastRushEntryId = null;
+    lastRushRankInfo = null;
 
     rushModal.classList.add('hidden');
+    if (shareLinkPreview) shareLinkPreview.classList.add('hidden');
     zenBanner.classList.add('hidden');
     clearAllLeavesImmediate();
     ensureGoldenLeaves();
@@ -677,10 +1115,29 @@
       audio.playRushEnd(isNewBest);
     }
 
-    // Show Rush Results Modal
+    // Record score on ranked ladder & compute rank
+    const savedName = loadPlayerName();
+    if (rushPlayerNameInput) {
+      rushPlayerNameInput.value = savedName;
+    }
+    const displayName = sanitizeName(savedName);
+    const entry = recordScoreToLadder(displayName, rushScore, rushLeavesLit, currentTheme, 'local');
+    lastRushEntryId = entry.id;
+    lastRushRankInfo = computeRank(rushScore, entry.id);
+
+    // Populate Rush Results Modal
     modalFinalScore.textContent = String(rushScore);
     modalBestScore.textContent = String(rushBestScore);
     modalLeavesLit.textContent = String(rushLeavesLit);
+    if (modalRankText) {
+      modalRankText.textContent = `Rank #${lastRushRankInfo.rank} of ${lastRushRankInfo.total}`;
+    }
+    if (modalRankTitle) {
+      modalRankTitle.textContent = lastRushRankInfo.title;
+    }
+    renderLadderSnippet(modalLadderEl, entry.id);
+
+    if (shareLinkPreview) shareLinkPreview.classList.add('hidden');
     rushNewBestBadge.classList.toggle('hidden', !isNewBest);
     rushModal.classList.remove('hidden');
   }
@@ -737,7 +1194,6 @@
 
   function saveSnapshotPNG() {
     try {
-      // Render a clean snapshot of the stained-glass window (without pull-cord or popups)
       const snapCanvas = document.createElement('canvas');
       snapCanvas.width = canvas.width;
       snapCanvas.height = canvas.height;
@@ -804,12 +1260,15 @@
     };
   }
 
+  function isAnyModalOpen() {
+    return !rushModal.classList.contains('hidden') || !sharedScoreModal.classList.contains('hidden');
+  }
+
   function onPointerDown(ev) {
     if (!hasEnteredGame) return;
     if (ev.button !== undefined && ev.button !== 0 && ev.pointerType === 'mouse') return;
-    if (!rushModal.classList.contains('hidden')) return;
+    if (isAnyModalOpen()) return;
 
-    // Ensure audio is unlocked on any interaction
     const audio = getAudioAPI();
     if (audio && typeof audio.unlock === 'function') {
       audio.unlock();
@@ -823,7 +1282,6 @@
       // Ignore if pointer capture isn't supported
     }
 
-    // 1. Route to FrostPullCord first
     const cordAPI = getPullCordAPI();
     if (cordAPI && typeof cordAPI.handlePointerDown === 'function') {
       if (cordAPI.handlePointerDown(x, y)) {
@@ -833,7 +1291,6 @@
       }
     }
 
-    // 2. Otherwise start stained-glass tap & glide coloring
     pullingCord = false;
     isPainting = true;
     lastPointer = { x, y };
@@ -897,7 +1354,6 @@
   function update(dt) {
     simTime += dt;
 
-    // 1. Animate leaf states (fillAnim, glow, shimmer, goldenPulse)
     for (let i = 0; i < leaves.length; i++) {
       const leaf = leaves[i];
       if (leaf.colorHex && leaf.fillAnim < 1) {
@@ -914,7 +1370,6 @@
       }
     }
 
-    // 2. Process staggered shimmer wave triggers
     for (let i = shimmerQueue.length - 1; i >= 0; i--) {
       const item = shimmerQueue[i];
       if (simTime >= item.triggerAt) {
@@ -932,11 +1387,9 @@
       }
     }
 
-    // 3. Process top-to-bottom frost-wipe reset animation
     if (frostWipe) {
       frostWipe.elapsed += dt;
       const t = Math.min(1, frostWipe.elapsed / frostWipe.duration);
-      // Smooth ease-in-out sweep
       const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
       frostWipe.prevY = frostWipe.y;
       frostWipe.y = eased * (height + 40);
@@ -962,7 +1415,6 @@
       }
     }
 
-    // 4. Update Competitive Rush mode timers
     if (mode === 'rush' && rushActive) {
       rushTimeLeft -= dt;
 
@@ -980,7 +1432,6 @@
         rotateGoldenLeaves();
       }
 
-      // Tick audio on last 5 seconds
       const ceilSec = Math.ceil(rushTimeLeft);
       if (ceilSec <= 5 && ceilSec >= 1 && ceilSec < rushLastTickSec) {
         rushLastTickSec = ceilSec;
@@ -997,13 +1448,11 @@
       }
     }
 
-    // 5. Update Pull-Cord physics
     const cordAPI = getPullCordAPI();
     if (cordAPI && typeof cordAPI.update === 'function') {
       cordAPI.update(dt);
     }
 
-    // 6. Update retro pixel-sparkle particles
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.life += dt;
@@ -1017,7 +1466,6 @@
       p.y += p.vy * dt;
     }
 
-    // 7. Update floating score popups
     for (let i = popups.length - 1; i >= 0; i--) {
       const pop = popups[i];
       pop.life += dt;
@@ -1034,7 +1482,6 @@
     ctx.save();
     ctx.scale(dpr, dpr);
 
-    // 1. Frosted glass background
     const leavesAPI = getLeavesAPI();
     if (leavesAPI && typeof leavesAPI.drawFrostedBackground === 'function') {
       leavesAPI.drawFrostedBackground(ctx, width, height, simTime);
@@ -1043,25 +1490,18 @@
       ctx.fillRect(0, 0, width, height);
     }
 
-    // 2. Frosted stained-glass leaves
     if (leavesAPI && typeof leavesAPI.drawLeaf === 'function') {
       for (let i = 0; i < leaves.length; i++) {
         leavesAPI.drawLeaf(ctx, leaves[i], simTime);
       }
     }
 
-    // 3. Diagonal shimmer wave light band
     if (shimmerWaveSweep) {
       const p = shimmerWaveSweep.progress;
       const bandPos = (p * 1.4 - 0.2) * (width + height);
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      const grad = ctx.createLinearGradient(
-        bandPos - 140,
-        0,
-        bandPos + 140,
-        height
-      );
+      const grad = ctx.createLinearGradient(bandPos - 140, 0, bandPos + 140, height);
       grad.addColorStop(0, 'rgba(200, 240, 255, 0)');
       grad.addColorStop(0.5, 'rgba(220, 246, 255, 0.16)');
       grad.addColorStop(1, 'rgba(200, 240, 255, 0)');
@@ -1070,7 +1510,6 @@
       ctx.restore();
     }
 
-    // 4. Cozy top-to-bottom frost-wipe curtain
     if (frostWipe) {
       const wy = frostWipe.y;
       ctx.save();
@@ -1084,7 +1523,6 @@
       ctx.restore();
     }
 
-    // 5. Crisp retro pixel-sparkle bursts
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
       const alpha = Math.max(0, 1 - p.life / p.maxLife);
@@ -1105,7 +1543,6 @@
       ctx.restore();
     }
 
-    // 6. Retro pixel floating score popups (Rush mode)
     if (popups.length > 0) {
       ctx.save();
       ctx.textAlign = 'center';
@@ -1119,7 +1556,6 @@
         ctx.globalAlpha = alpha;
         ctx.font = `800 ${fontSize}px ui-monospace, "SF Mono", Menlo, Consolas, monospace`;
 
-        // Crisp retro drop shadow
         ctx.fillStyle = 'rgba(8, 15, 28, 0.85)';
         ctx.fillText(pop.text, Math.round(pop.x) + 2, Math.round(pop.y) + 2);
 
@@ -1129,7 +1565,6 @@
       ctx.restore();
     }
 
-    // 7. Hanging Pull-Cord on top
     const cordAPI = getPullCordAPI();
     if (cordAPI && typeof cordAPI.draw === 'function') {
       cordAPI.draw(ctx, simTime);
@@ -1154,7 +1589,6 @@
   // =========================================================================
 
   function bindEvents() {
-    // Camera-Roll Fakeout: one tap anywhere reveals the 2D frosted-leaf canvas
     cameraOverlay.addEventListener('pointerdown', (ev) => {
       ev.preventDefault();
       enterGameFromFakeout();
@@ -1165,17 +1599,14 @@
       enterGameFromFakeout();
     });
 
-    // Canvas pointer events
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUpOrCancel);
     canvas.addEventListener('pointercancel', onPointerUpOrCancel);
 
-    // Prevent default touch scrolling/zooming on canvas
     canvas.addEventListener('touchstart', (ev) => ev.preventDefault(), { passive: false });
     canvas.addEventListener('touchmove', (ev) => ev.preventDefault(), { passive: false });
 
-    // Palette swatch selection
     swatchButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
         const color = btn.getAttribute('data-color') || 'rainbow';
@@ -1188,7 +1619,6 @@
       });
     });
 
-    // Mode Toggle
     btnModeZen.addEventListener('click', () => {
       if (mode !== 'zen') {
         switchToZenMode();
@@ -1199,11 +1629,13 @@
       startRushRound();
     });
 
-    // Top HUD actions
+    if (btnTheme) {
+      btnTheme.addEventListener('click', cycleTheme);
+    }
+
     btnSave.addEventListener('click', saveSnapshotPNG);
     btnMute.addEventListener('click', toggleMute);
 
-    // Zen Completion Banner actions
     btnZenSave.addEventListener('click', saveSnapshotPNG);
     btnZenNew.addEventListener('click', () => {
       triggerFrostWipe(() => updateZenHud());
@@ -1212,11 +1644,37 @@
       zenBanner.classList.add('hidden');
     });
 
-    // Rush Results Modal actions
+    // Rush Results Modal & Share Flow
+    if (rushPlayerNameInput) {
+      rushPlayerNameInput.addEventListener('input', () => {
+        const clean = sanitizeName(rushPlayerNameInput.value);
+        savePlayerName(rushPlayerNameInput.value);
+        if (lastRushEntryId) {
+          const entry = savedScores.find((e) => e.id === lastRushEntryId);
+          if (entry) {
+            entry.name = clean;
+            persistSavedScores();
+            renderLadderSnippet(modalLadderEl, lastRushEntryId);
+          }
+        }
+      });
+    }
+
+    if (btnRushShare) {
+      btnRushShare.addEventListener('click', handleShareRushScore);
+    }
+
     btnRushAgain.addEventListener('click', startRushRound);
     btnRushZen.addEventListener('click', switchToZenMode);
 
-    // Window resize
+    // Incoming Shared Score Card actions
+    if (btnSharedNewGame) {
+      btnSharedNewGame.addEventListener('click', () => startFromSharedCard(false));
+    }
+    if (btnSharedChallenge) {
+      btnSharedChallenge.addEventListener('click', () => startFromSharedCard(true));
+    }
+
     window.addEventListener('resize', handleResize);
   }
 
@@ -1225,11 +1683,13 @@
   // =========================================================================
 
   function init() {
+    applyTheme(currentTheme, false);
     initCanvasAndLayout(false);
     updateModeUI();
     updateRushHud();
     syncMuteUI();
     bindEvents();
+    checkIncomingSharedScore();
     requestAnimationFrame(frame);
   }
 

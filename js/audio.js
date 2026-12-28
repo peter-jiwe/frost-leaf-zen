@@ -1,54 +1,166 @@
 (function () {
   'use strict';
 
-  // C-major pentatonic scale (C4 through C6) — impossible to hit a sour note
-  const PENTATONIC = [
-    261.63, // C4
-    293.66, // D4
-    329.63, // E4
-    392.00, // G4
-    440.00, // A4
-    523.25, // C5
-    587.33, // D5
-    659.25, // E5
-    783.99, // G5
-    880.00, // A5
-    1046.50 // C6
-  ];
+  // Theme soundscape definitions — 'frost' preserves the exact original cozy C-major pentatonic sound
+  const THEMES = {
+    frost: {
+      scale: [
+        261.63, // C4
+        293.66, // D4
+        329.63, // E4
+        392.00, // G4
+        440.00, // A4
+        523.25, // C5
+        587.33, // D5
+        659.25, // E5
+        783.99, // G5
+        880.00, // A5
+        1046.50 // C6
+      ],
+      scaleExt: [
+        261.63, 293.66, 329.63, 392.00, 440.00,
+        523.25, 587.33, 659.25, 783.99, 880.00,
+        1046.50, 1174.66, 1318.51, 1567.98 // D6, E6, G6
+      ],
+      // Fmaj9 -> Cmaj9 -> G6 -> Am9
+      chords: [
+        {
+          name: 'Fmaj9',
+          pad: [174.61, 261.63, 329.63, 392.00], // F3, C4, E4, G4
+          bass: 87.31,                           // F2
+          arp: [261.63, 329.63, 392.00, 440.00, 523.25, 440.00, 392.00, 329.63]
+        },
+        {
+          name: 'Cmaj9',
+          pad: [130.81, 196.00, 293.66, 329.63], // C3, G3, D4, E4
+          bass: 65.41,                           // C2
+          arp: [261.63, 293.66, 329.63, 392.00, 523.25, 392.00, 329.63, 293.66]
+        },
+        {
+          name: 'G6',
+          pad: [196.00, 293.66, 329.63, 440.00], // G3, D4, E4, A4
+          bass: 98.00,                           // G2
+          arp: [293.66, 329.63, 392.00, 440.00, 587.33, 440.00, 392.00, 329.63]
+        },
+        {
+          name: 'Am9',
+          pad: [220.00, 261.63, 329.63, 392.00], // A3, C4, E4, G4
+          bass: 110.00,                          // A2
+          arp: [261.63, 329.63, 392.00, 440.00, 523.25, 440.00, 392.00, 329.63]
+        }
+      ],
+      padFilter: { start: 420, peak: 920, end: 480 },
+      arpVoice: { wave: 'triangle', harmonic: 2, overtoneLevel: 0.12, cutoff: 2100, duration: 0.52, delayAmount: 0.55 },
+      chimeVoice: { wave: 'triangle', harmonic: 2, overtoneLevel: 0.22, cutoff: 3900, duration: 0.62, attack: 0.006, delayAmount: 0.42 }
+    },
 
-  // Extended upper notes for shimmer wave & celebratory arpeggios
-  const PENTATONIC_EXT = PENTATONIC.concat([1174.66, 1318.51, 1567.98]); // D6, E6, G6
+    sunset: {
+      // Warm D-major pentatonic (D4..D6)
+      scale: [
+        293.66, // D4
+        329.63, // E4
+        369.99, // F#4
+        440.00, // A4
+        493.88, // B4
+        587.33, // D5
+        659.25, // E5
+        739.99, // F#5
+        880.00, // A5
+        987.77, // B5
+        1174.66 // D6
+      ],
+      scaleExt: [
+        293.66, 329.63, 369.99, 440.00, 493.88,
+        587.33, 659.25, 739.99, 880.00, 987.77,
+        1174.66, 1318.51, 1479.98, 1760.00 // E6, F#6, A6
+      ],
+      // Gmaj9 -> Dmaj9 -> A6 -> Bm7
+      chords: [
+        {
+          name: 'Gmaj9',
+          pad: [196.00, 293.66, 369.99, 440.00], // G3, D4, F#4, A4
+          bass: 98.00,                           // G2
+          arp: [293.66, 369.99, 440.00, 493.88, 587.33, 493.88, 440.00, 369.99]
+        },
+        {
+          name: 'Dmaj9',
+          pad: [146.83, 220.00, 329.63, 369.99], // D3, A3, E4, F#4
+          bass: 73.42,                           // D2
+          arp: [293.66, 329.63, 369.99, 440.00, 587.33, 440.00, 369.99, 329.63]
+        },
+        {
+          name: 'A6',
+          pad: [220.00, 329.63, 369.99, 493.88], // A3, E4, F#4, B4
+          bass: 110.00,                          // A2
+          arp: [329.63, 369.99, 440.00, 493.88, 659.25, 493.88, 440.00, 369.99]
+        },
+        {
+          name: 'Bm7',
+          pad: [246.94, 293.66, 369.99, 440.00], // B3, D4, F#4, A4
+          bass: 123.47,                          // B2
+          arp: [293.66, 369.99, 440.00, 493.88, 587.33, 493.88, 440.00, 369.99]
+        }
+      ],
+      padFilter: { start: 350, peak: 740, end: 390 },
+      arpVoice: { wave: 'sine', harmonic: 2, overtoneLevel: 0.08, cutoff: 1650, duration: 0.56, delayAmount: 0.44 },
+      chimeVoice: { wave: 'sine', harmonic: 2, overtoneLevel: 0.14, cutoff: 2350, duration: 0.68, attack: 0.010, delayAmount: 0.36 }
+    },
 
-  // Dreamy major-9th pentatonic chord progression: Fmaj9 -> Cmaj9 -> G6 -> Am9
-  // Voiced in warm lower-mid octaves so chimes on C4..C6 shine cleanly on top
-  const ZEN_CHORDS = [
-    {
-      name: 'Fmaj9',
-      pad: [174.61, 261.63, 329.63, 392.00], // F3, C4, E4, G4
-      bass: 87.31,                           // F2
-      arp: [261.63, 329.63, 392.00, 440.00, 523.25, 440.00, 392.00, 329.63]
-    },
-    {
-      name: 'Cmaj9',
-      pad: [130.81, 196.00, 293.66, 329.63], // C3, G3, D4, E4
-      bass: 65.41,                           // C2
-      arp: [261.63, 293.66, 329.63, 392.00, 523.25, 392.00, 329.63, 293.66]
-    },
-    {
-      name: 'G6',
-      pad: [196.00, 293.66, 329.63, 440.00], // G3, D4, E4, A4
-      bass: 98.00,                           // G2
-      arp: [293.66, 329.63, 392.00, 440.00, 587.33, 440.00, 392.00, 329.63]
-    },
-    {
-      name: 'Am9',
-      pad: [220.00, 261.63, 329.63, 392.00], // A3, C4, E4, G4
-      bass: 110.00,                          // A2
-      arp: [261.63, 329.63, 392.00, 440.00, 523.25, 440.00, 392.00, 329.63]
+    aurora: {
+      // Dreamy F-major / D-minor pentatonic (D4..D6)
+      scale: [
+        293.66, // D4
+        349.23, // F4
+        392.00, // G4
+        440.00, // A4
+        523.25, // C5
+        587.33, // D5
+        698.46, // F5
+        783.99, // G5
+        880.00, // A5
+        1046.50, // C6
+        1174.66  // D6
+      ],
+      scaleExt: [
+        293.66, 349.23, 392.00, 440.00, 523.25,
+        587.33, 698.46, 783.99, 880.00, 1046.50,
+        1174.66, 1396.91, 1567.98, 1760.00 // F6, G6, A6
+      ],
+      // Bbmaj9 -> Fmaj9 -> C6 -> Dm9
+      chords: [
+        {
+          name: 'Bbmaj9',
+          pad: [233.08, 293.66, 349.23, 523.25], // Bb3, D4, F4, C5
+          bass: 116.54,                          // Bb2
+          arp: [293.66, 349.23, 440.00, 523.25, 587.33, 523.25, 440.00, 349.23]
+        },
+        {
+          name: 'Fmaj9',
+          pad: [174.61, 261.63, 349.23, 392.00], // F3, C4, F4, G4
+          bass: 87.31,                           // F2
+          arp: [293.66, 349.23, 392.00, 440.00, 523.25, 440.00, 392.00, 349.23]
+        },
+        {
+          name: 'C6',
+          pad: [130.81, 196.00, 220.00, 293.66], // C3, G3, A3, D4
+          bass: 65.41,                           // C2
+          arp: [293.66, 392.00, 440.00, 523.25, 587.33, 523.25, 440.00, 392.00]
+        },
+        {
+          name: 'Dm9',
+          pad: [146.83, 220.00, 261.63, 349.23], // D3, A3, C4, F4
+          bass: 73.42,                           // D2
+          arp: [293.66, 349.23, 440.00, 523.25, 587.33, 523.25, 440.00, 349.23]
+        }
+      ],
+      padFilter: { start: 460, peak: 1080, end: 540 },
+      arpVoice: { wave: 'triangle', harmonic: 3, overtoneLevel: 0.20, cutoff: 2900, duration: 0.72, delayAmount: 0.65 },
+      chimeVoice: { wave: 'triangle', harmonic: 3, overtoneLevel: 0.30, cutoff: 4800, duration: 0.94, attack: 0.007, delayAmount: 0.56 }
     }
-  ];
+  };
 
   // State
+  let activeTheme = 'frost';
   let ctx = null;
   let masterGain = null;
   let musicGain = null;
@@ -223,21 +335,28 @@
     osc.stop(startTime + duration + 0.03);
   }
 
+  function getThemeData() {
+    return THEMES[activeTheme] || THEMES.frost;
+  }
+
   // Schedule a warm evolving synth pad chord
-  function triggerPadChord(chord, startTime, chordDuration) {
+  function triggerPadChord(chord, startTime, chordDuration, padFilterCfg) {
     if (!ctx || !musicGain) return;
+    const pf = padFilterCfg || getThemeData().padFilter;
 
     const padFilter = ctx.createBiquadFilter();
     padFilter.type = 'lowpass';
     padFilter.Q.value = 0.7;
-    padFilter.frequency.setValueAtTime(420, startTime);
-    padFilter.frequency.linearRampToValueAtTime(920, startTime + chordDuration * 0.45);
-    padFilter.frequency.linearRampToValueAtTime(480, startTime + chordDuration);
+    padFilter.frequency.setValueAtTime(pf.start, startTime);
+    padFilter.frequency.linearRampToValueAtTime(pf.peak, startTime + chordDuration * 0.45);
+    padFilter.frequency.linearRampToValueAtTime(pf.end, startTime + chordDuration);
 
     const chordGain = ctx.createGain();
+    const fadeIn = Math.min(1.35, chordDuration * 0.35);
+    const fadeOutStart = Math.max(fadeIn + 0.1, chordDuration - 1.5);
     chordGain.gain.setValueAtTime(0.0001, startTime);
-    chordGain.gain.linearRampToValueAtTime(0.24, startTime + 1.35);
-    chordGain.gain.setValueAtTime(0.24, startTime + chordDuration - 1.5);
+    chordGain.gain.linearRampToValueAtTime(0.24, startTime + fadeIn);
+    chordGain.gain.setValueAtTime(0.24, startTime + fadeOutStart);
     chordGain.gain.linearRampToValueAtTime(0.0001, startTime + chordDuration + 0.45);
 
     padFilter.connect(chordGain);
@@ -296,13 +415,15 @@
 
   // Delicate 16-bit plucked-harp / marimba pulse step
   function scheduleMusicStep(step, time) {
-    const chordIdx = Math.floor(step / STEPS_PER_CHORD) % ZEN_CHORDS.length;
+    const theme = getThemeData();
+    const chords = theme.chords;
+    const chordIdx = Math.floor(step / STEPS_PER_CHORD) % chords.length;
     const localStep = step % STEPS_PER_CHORD;
-    const chord = ZEN_CHORDS[chordIdx];
+    const chord = chords[chordIdx];
 
     // Trigger new pad chord on beat 0 of each 16-step bar
     if (localStep === 0) {
-      triggerPadChord(chord, time, STEPS_PER_CHORD * STEP_SEC);
+      triggerPadChord(chord, time, STEPS_PER_CHORD * STEP_SEC, theme.padFilter);
     }
 
     // Gentle rhythmic pattern with breathing rests (16-step cozy marimba/harp pattern)
@@ -315,14 +436,15 @@
         freq *= 2;
       }
       const accent = (localStep === 0 || localStep === 8) ? 0.14 : 0.095;
-      playBellVoice(freq, time, 0.52, accent, {
+      const av = theme.arpVoice;
+      playBellVoice(freq, time, av.duration, accent, {
         dest: musicGain,
-        wave: 'triangle',
-        harmonic: 2,
-        overtoneLevel: 0.12,
-        cutoff: 2100,
+        wave: av.wave,
+        harmonic: av.harmonic,
+        overtoneLevel: av.overtoneLevel,
+        cutoff: av.cutoff,
         attack: 0.01,
-        delayAmount: 0.55
+        delayAmount: av.delayAmount
       });
     }
   }
@@ -422,20 +544,24 @@
         const y = typeof yNorm === 'number' && !isNaN(yNorm) ? Math.max(0, Math.min(1, yNorm)) : 0.5;
         const combo = typeof comboIndex === 'number' && !isNaN(comboIndex) ? Math.max(0, Math.floor(comboIndex)) : 0;
 
+        const theme = getThemeData();
+        const scale = theme.scale;
+        const cv = theme.chimeVoice;
+
         // Higher on the window (smaller y) + rightwards (larger x) -> brighter higher pitch
         const posBlend = x * 0.55 + (1 - y) * 0.45;
-        const baseIdx = Math.round(posBlend * (PENTATONIC.length - 1));
-        const idx = (baseIdx + (combo % 5)) % PENTATONIC.length;
-        const freq = PENTATONIC[idx];
+        const baseIdx = Math.round(posBlend * (scale.length - 1));
+        const idx = (baseIdx + (combo % 5)) % scale.length;
+        const freq = scale[idx];
 
-        // Warm 16-bit kalimba/bell chime
-        playBellVoice(freq, now, 0.62, 0.24, {
-          wave: 'triangle',
-          harmonic: 2,
-          overtoneLevel: 0.22,
-          cutoff: 3900,
-          attack: 0.006,
-          delayAmount: 0.42
+        // Warm 16-bit kalimba/bell chime tuned to active theme
+        playBellVoice(freq, now, cv.duration, 0.24, {
+          wave: cv.wave,
+          harmonic: cv.harmonic,
+          overtoneLevel: cv.overtoneLevel,
+          cutoff: cv.cutoff,
+          attack: cv.attack,
+          delayAmount: cv.delayAmount
         });
 
         // Subtle cozy wood-kalimba pluck body
@@ -472,15 +598,18 @@
         const audioCtx = ensureContext();
         if (!audioCtx || !isReady()) return;
 
+        const theme = getThemeData();
+        const scaleExt = theme.scaleExt;
+        const cv = theme.chimeVoice;
         const now = audioCtx.currentTime + 0.01;
-        PENTATONIC_EXT.forEach(function (freq, i) {
+        scaleExt.forEach(function (freq, i) {
           const t = now + i * 0.042;
-          playBellVoice(freq, t, 0.68, 0.14 + (i / PENTATONIC_EXT.length) * 0.06, {
-            wave: 'triangle',
-            harmonic: 2,
-            overtoneLevel: 0.26,
-            cutoff: 4400,
-            delayAmount: 0.52
+          playBellVoice(freq, t, cv.duration + 0.08, 0.14 + (i / scaleExt.length) * 0.06, {
+            wave: cv.wave,
+            harmonic: cv.harmonic,
+            overtoneLevel: cv.overtoneLevel + 0.04,
+            cutoff: cv.cutoff + 400,
+            delayAmount: Math.min(0.65, cv.delayAmount + 0.10)
           });
         });
       } catch (e) {
@@ -674,6 +803,44 @@
       } catch (e) {
         // Never throw
       }
+    },
+
+    setTheme: function (themeId) {
+      try {
+        const nextTheme = THEMES[themeId] ? themeId : 'frost';
+        if (nextTheme === activeTheme) return;
+        activeTheme = nextTheme;
+
+        // If zen music is running, smoothly crossfade out active pad and bloom the new mood's chord
+        if (musicRunning && ctx && isReady()) {
+          const now = ctx.currentTime;
+          if (activePadNodes.length) {
+            activePadNodes.forEach(function (entry) {
+              try {
+                entry.gain.gain.cancelScheduledValues(now);
+                entry.gain.gain.setTargetAtTime(0.0001, now, 0.22);
+                entry.oscs.forEach(function (osc) {
+                  try { osc.stop(now + 0.9); } catch (e2) {}
+                });
+              } catch (e1) {}
+            });
+            activePadNodes = [];
+          }
+
+          const theme = getThemeData();
+          const chordIdx = Math.floor(stepIndex / STEPS_PER_CHORD) % theme.chords.length;
+          const remainingSteps = STEPS_PER_CHORD - (stepIndex % STEPS_PER_CHORD);
+          if (remainingSteps >= 3) {
+            triggerPadChord(theme.chords[chordIdx], now + 0.08, remainingSteps * STEP_SEC, theme.padFilter);
+          }
+        }
+      } catch (e) {
+        // Never throw
+      }
+    },
+
+    getTheme: function () {
+      return activeTheme;
     },
 
     setMuted: function (isMutedFlag) {

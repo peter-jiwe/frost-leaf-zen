@@ -383,6 +383,200 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Zen Themes ('frost' | 'sunset' | 'aurora')
+  // ---------------------------------------------------------------------------
+
+  const THEMES = [
+    { id: 'frost', name: 'Morning Frost', icon: '❄️' },
+    { id: 'sunset', name: 'Sunset Amber', icon: '🌅' },
+    { id: 'aurora', name: 'Midnight Aurora', icon: '🌌' }
+  ];
+
+  const THEME_MAP = {
+    frost: {
+      baseStops: [
+        [0.0, '#dce6ee'],
+        [0.28, '#cedbe4'],
+        [0.62, '#b2c2ce'],
+        [1.0, '#96a7b5']
+      ],
+      bloom1: {
+        x0: 0.56, y0: 0.16, x1: 0.52, y1: 0.24, rScale: 0.78,
+        stops: [
+          [0.0, 'rgba(255, 253, 247, 0.62)'],
+          [0.38, 'rgba(241, 247, 251, 0.28)'],
+          [1.0, 'rgba(180, 198, 212, 0)']
+        ]
+      },
+      bloom2: {
+        x: 0.16, y: 0.82, rScale: 0.55,
+        stops: [
+          [0.0, 'rgba(130, 150, 168, 0.24)'],
+          [1.0, 'rgba(130, 150, 168, 0)']
+        ]
+      },
+      sheenStops: [
+        [0.0, 'rgba(255, 255, 255, 0)'],
+        [0.45, 'rgba(255, 255, 255, 0.14)'],
+        [0.65, 'rgba(255, 255, 255, 0.04)'],
+        [1.0, 'rgba(255, 255, 255, 0)']
+      ],
+      decoRgb: '255, 255, 255',
+      decoFloretAlpha: 0.66,
+      decoCenterAlpha: 0.45,
+      vignetteStops: [
+        [0.0, 'rgba(65, 82, 98, 0)'],
+        [1.0, 'rgba(62, 78, 94, 0.24)']
+      ],
+      bevelShadow: 'rgba(58, 72, 86, 0.28)',
+      bevelHighlight: 'rgba(255, 255, 255, 0.52)',
+      bevelGroove: 'rgba(92, 110, 126, 0.22)',
+      causticStops: [
+        [0.0, 'rgba(255, 255, 255, 0.09)'],
+        [0.6, 'rgba(244, 250, 255, 0.03)'],
+        [1.0, 'rgba(255, 255, 255, 0)']
+      ],
+      leafUncoloredFill: [
+        'rgba(255, 255, 255, 0.22)',
+        'rgba(255, 255, 255, 0.13)',
+        'rgba(240, 248, 255, 0.19)'
+      ],
+      leafUncoloredOutline: 'rgba(255, 255, 255, 0.88)',
+      leafUncoloredStem: 'rgba(255, 255, 255, 0.84)',
+      leafUncoloredVeins: 'rgba(255, 255, 255, 0.74)',
+      leafUncoloredSprigVeins: 'rgba(255, 255, 255, 0.72)',
+      leafColoredHaloBoost: 0
+    },
+    sunset: {
+      baseStops: [
+        [0.0, '#f5d9c3'],
+        [0.30, '#e8beaa'],
+        [0.64, '#d39c98'],
+        [1.0, '#b37c86']
+      ],
+      bloom1: {
+        x0: 0.60, y0: 0.15, x1: 0.54, y1: 0.25, rScale: 0.82,
+        stops: [
+          [0.0, 'rgba(255, 240, 202, 0.68)'],
+          [0.40, 'rgba(255, 210, 168, 0.30)'],
+          [1.0, 'rgba(220, 152, 146, 0)']
+        ]
+      },
+      bloom2: {
+        x: 0.16, y: 0.84, rScale: 0.58,
+        stops: [
+          [0.0, 'rgba(154, 92, 118, 0.28)'],
+          [1.0, 'rgba(154, 92, 118, 0)']
+        ]
+      },
+      sheenStops: [
+        [0.0, 'rgba(255, 244, 224, 0)'],
+        [0.45, 'rgba(255, 242, 214, 0.17)'],
+        [0.68, 'rgba(255, 224, 200, 0.05)'],
+        [1.0, 'rgba(255, 244, 224, 0)']
+      ],
+      decoRgb: '255, 249, 238',
+      decoFloretAlpha: 0.70,
+      decoCenterAlpha: 0.48,
+      vignetteStops: [
+        [0.0, 'rgba(98, 56, 68, 0)'],
+        [1.0, 'rgba(92, 50, 64, 0.26)']
+      ],
+      bevelShadow: 'rgba(94, 52, 62, 0.28)',
+      bevelHighlight: 'rgba(255, 248, 234, 0.56)',
+      bevelGroove: 'rgba(126, 78, 86, 0.22)',
+      causticStops: [
+        [0.0, 'rgba(255, 238, 204, 0.11)'],
+        [0.6, 'rgba(255, 220, 186, 0.04)'],
+        [1.0, 'rgba(255, 238, 204, 0)']
+      ],
+      leafUncoloredFill: [
+        'rgba(255, 250, 240, 0.24)',
+        'rgba(255, 246, 234, 0.14)',
+        'rgba(255, 240, 228, 0.20)'
+      ],
+      leafUncoloredOutline: 'rgba(255, 250, 242, 0.92)',
+      leafUncoloredStem: 'rgba(255, 249, 240, 0.86)',
+      leafUncoloredVeins: 'rgba(255, 248, 238, 0.78)',
+      leafUncoloredSprigVeins: 'rgba(255, 248, 238, 0.75)',
+      leafColoredHaloBoost: 0.04
+    },
+    aurora: {
+      baseStops: [
+        [0.0, '#131f38'],
+        [0.32, '#172c48'],
+        [0.66, '#13324a'],
+        [1.0, '#0e2236']
+      ],
+      bloom1: {
+        x0: 0.64, y0: 0.16, x1: 0.58, y1: 0.26, rScale: 0.76,
+        stops: [
+          [0.0, 'rgba(92, 242, 206, 0.26)'],
+          [0.42, 'rgba(56, 194, 188, 0.12)'],
+          [1.0, 'rgba(24, 62, 92, 0)']
+        ]
+      },
+      bloom2: {
+        x: 0.22, y: 0.28, rScale: 0.62,
+        stops: [
+          [0.0, 'rgba(156, 114, 255, 0.24)'],
+          [0.5, 'rgba(112, 86, 214, 0.09)'],
+          [1.0, 'rgba(42, 34, 96, 0)']
+        ]
+      },
+      sheenStops: [
+        [0.0, 'rgba(130, 255, 230, 0)'],
+        [0.38, 'rgba(128, 248, 224, 0.10)'],
+        [0.64, 'rgba(174, 140, 255, 0.08)'],
+        [1.0, 'rgba(130, 255, 230, 0)']
+      ],
+      decoRgb: '230, 246, 255',
+      decoFloretAlpha: 0.62,
+      decoCenterAlpha: 0.44,
+      vignetteStops: [
+        [0.0, 'rgba(6, 10, 24, 0)'],
+        [1.0, 'rgba(6, 10, 24, 0.42)']
+      ],
+      bevelShadow: 'rgba(4, 8, 18, 0.46)',
+      bevelHighlight: 'rgba(208, 238, 255, 0.34)',
+      bevelGroove: 'rgba(108, 184, 210, 0.18)',
+      causticStops: [
+        [0.0, 'rgba(128, 248, 224, 0.09)'],
+        [0.55, 'rgba(166, 138, 255, 0.04)'],
+        [1.0, 'rgba(128, 248, 224, 0)']
+      ],
+      leafUncoloredFill: [
+        'rgba(220, 244, 255, 0.12)',
+        'rgba(200, 232, 255, 0.06)',
+        'rgba(215, 240, 255, 0.10)'
+      ],
+      leafUncoloredOutline: 'rgba(238, 249, 255, 0.88)',
+      leafUncoloredStem: 'rgba(232, 246, 255, 0.82)',
+      leafUncoloredVeins: 'rgba(218, 240, 255, 0.70)',
+      leafUncoloredSprigVeins: 'rgba(218, 240, 255, 0.68)',
+      leafColoredHaloBoost: 0.20
+    }
+  };
+
+  let activeThemeId = 'frost';
+
+  function getActiveThemeStyle() {
+    return THEME_MAP[activeThemeId] || THEME_MAP.frost;
+  }
+
+  function setTheme(themeId) {
+    if (THEME_MAP[themeId] && activeThemeId !== themeId) {
+      activeThemeId = themeId;
+      bgCache.key = '';
+    }
+    return activeThemeId;
+  }
+
+  function getTheme() {
+    return activeThemeId;
+  }
+
+  // ---------------------------------------------------------------------------
   // 3. drawFrostedBackground(ctx, width, height, time)
   // ---------------------------------------------------------------------------
 
@@ -438,7 +632,7 @@
     return false;
   }
 
-  function drawEtchedBerryCluster(ctx, cx, cy, scale, angle, rand) {
+  function drawEtchedBerryCluster(ctx, cx, cy, scale, angle, rand, rgb) {
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(angle);
@@ -450,7 +644,7 @@
       const px = (rand() - 0.5) * spread * 1.7;
       const py = (row * 3.5 - 6) * scale + (rand() - 0.5) * 2.2 * scale;
       const r = (1.05 + rand() * 0.95) * scale;
-      ctx.fillStyle = `rgba(255, 255, 255, ${(0.5 + rand() * 0.28).toFixed(2)})`;
+      ctx.fillStyle = `rgba(${rgb}, ${(0.5 + rand() * 0.28).toFixed(2)})`;
       ctx.beginPath();
       ctx.arc(px, py, r, 0, Math.PI * 2);
       ctx.fill();
@@ -458,14 +652,14 @@
     ctx.restore();
   }
 
-  function drawEtchedFloret(ctx, cx, cy, scale, rotation) {
+  function drawEtchedFloret(ctx, cx, cy, scale, rotation, rgb, floretAlpha, centerAlpha) {
     // Tiny 6-dot / 5-petal frost star floret visible in the window photo
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(rotation);
     const petals = 6;
     const dist = 4.2 * scale;
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.66)';
+    ctx.fillStyle = `rgba(${rgb}, ${floretAlpha})`;
     for (let i = 0; i < petals; i++) {
       const a = (i / petals) * Math.PI * 2;
       const px = Math.cos(a) * dist;
@@ -474,7 +668,7 @@
       ctx.ellipse(px, py, 1.55 * scale, 1.05 * scale, a, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.fillStyle = `rgba(${rgb}, ${centerAlpha})`;
     ctx.beginPath();
     ctx.arc(0, 0, 0.95 * scale, 0, Math.PI * 2);
     ctx.fill();
@@ -482,50 +676,50 @@
   }
 
   function buildFrostedBackgroundCache(width, height, dpr) {
+    const theme = getActiveThemeStyle();
     const canvas = bgCache.canvas || document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(width * dpr));
     canvas.height = Math.max(1, Math.round(height * dpr));
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // 1. Base luminous daylight-through-frost gradient
-    // Bright misty ivory-white daylight near upper center-right,
-    // softly cooling to silver-slate frost toward the lower and outer edges.
+    // 1. Base luminous frosted-glass gradient for active theme
     const baseGrad = ctx.createLinearGradient(0, 0, width * 0.35, height);
-    baseGrad.addColorStop(0.0, '#dce6ee');
-    baseGrad.addColorStop(0.28, '#cedbe4');
-    baseGrad.addColorStop(0.62, '#b2c2ce');
-    baseGrad.addColorStop(1.0, '#96a7b5');
+    for (let i = 0; i < theme.baseStops.length; i++) {
+      baseGrad.addColorStop(theme.baseStops[i][0], theme.baseStops[i][1]);
+    }
     ctx.fillStyle = baseGrad;
     ctx.fillRect(0, 0, width, height);
 
-    // 2. Soft daylight bloom (warm pale winter sun filtering through frosted glass)
+    // 2. Primary atmospheric daylight / aurora bloom
+    const b1 = theme.bloom1;
     const bloom1 = ctx.createRadialGradient(
-      width * 0.56, height * 0.16, width * 0.04,
-      width * 0.52, height * 0.24, Math.max(width, height) * 0.78
+      width * b1.x0, height * b1.y0, width * 0.04,
+      width * b1.x1, height * b1.y1, Math.max(width, height) * b1.rScale
     );
-    bloom1.addColorStop(0.0, 'rgba(255, 253, 247, 0.62)');
-    bloom1.addColorStop(0.38, 'rgba(241, 247, 251, 0.28)');
-    bloom1.addColorStop(1.0, 'rgba(180, 198, 212, 0)');
+    for (let i = 0; i < b1.stops.length; i++) {
+      bloom1.addColorStop(b1.stops[i][0], b1.stops[i][1]);
+    }
     ctx.fillStyle = bloom1;
     ctx.fillRect(0, 0, width, height);
 
-    // Secondary soft cool sky reflection on lower-left
+    // Secondary ambient reflection / twilight aurora bloom
+    const b2 = theme.bloom2;
     const bloom2 = ctx.createRadialGradient(
-      width * 0.16, height * 0.82, 10,
-      width * 0.16, height * 0.82, Math.max(width, height) * 0.55
+      width * b2.x, height * b2.y, 10,
+      width * b2.x, height * b2.y, Math.max(width, height) * b2.rScale
     );
-    bloom2.addColorStop(0.0, 'rgba(130, 150, 168, 0.24)');
-    bloom2.addColorStop(1.0, 'rgba(130, 150, 168, 0)');
+    for (let i = 0; i < b2.stops.length; i++) {
+      bloom2.addColorStop(b2.stops[i][0], b2.stops[i][1]);
+    }
     ctx.fillStyle = bloom2;
     ctx.fillRect(0, 0, width, height);
 
     // Subtle frosted horizontal sheen band across upper-mid glass
     const sheen = ctx.createLinearGradient(0, height * 0.06, width, height * 0.58);
-    sheen.addColorStop(0.0, 'rgba(255, 255, 255, 0)');
-    sheen.addColorStop(0.45, 'rgba(255, 255, 255, 0.14)');
-    sheen.addColorStop(0.65, 'rgba(255, 255, 255, 0.04)');
-    sheen.addColorStop(1.0, 'rgba(255, 255, 255, 0)');
+    for (let i = 0; i < theme.sheenStops.length; i++) {
+      sheen.addColorStop(theme.sheenStops[i][0], theme.sheenStops[i][1]);
+    }
     ctx.fillStyle = sheen;
     ctx.fillRect(0, 0, width, height);
 
@@ -568,9 +762,9 @@
       if (hasLayout && isPointNearAnyLeaf(px, py, 5 * decoScale)) continue;
 
       if (rand() < 0.56) {
-        drawEtchedBerryCluster(ctx, px, py, decoScale, rand() * Math.PI * 2, rand);
+        drawEtchedBerryCluster(ctx, px, py, decoScale, rand() * Math.PI * 2, rand, theme.decoRgb);
       } else {
-        drawEtchedFloret(ctx, px, py, decoScale, rand() * Math.PI * 2);
+        drawEtchedFloret(ctx, px, py, decoScale, rand() * Math.PI * 2, theme.decoRgb, theme.decoFloretAlpha, theme.decoCenterAlpha);
       }
       placedDeco.push({ x: px, y: py });
       placed++;
@@ -581,38 +775,39 @@
       width * 0.5, height * 0.48, Math.min(width, height) * 0.36,
       width * 0.5, height * 0.5, Math.max(width, height) * 0.78
     );
-    vignette.addColorStop(0.0, 'rgba(65, 82, 98, 0)');
-    vignette.addColorStop(1.0, 'rgba(62, 78, 94, 0.24)');
+    for (let i = 0; i < theme.vignetteStops.length; i++) {
+      vignette.addColorStop(theme.vignetteStops[i][0], theme.vignetteStops[i][1]);
+    }
     ctx.fillStyle = vignette;
     ctx.fillRect(0, 0, width, height);
 
     // Inner recessed bevel lines
     ctx.save();
     // Outer soft frame shadow
-    ctx.strokeStyle = 'rgba(58, 72, 86, 0.28)';
+    ctx.strokeStyle = theme.bevelShadow;
     ctx.lineWidth = 6;
     ctx.strokeRect(3, 3, width - 6, height - 6);
 
     // Crisp frosted glass inner highlight bevel
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)';
+    ctx.strokeStyle = theme.bevelHighlight;
     ctx.lineWidth = 1.5;
     ctx.strokeRect(6.5, 6.5, width - 13, height - 13);
 
     // Subtle hairline inner groove
-    ctx.strokeStyle = 'rgba(92, 110, 126, 0.22)';
+    ctx.strokeStyle = theme.bevelGroove;
     ctx.lineWidth = 1;
     ctx.strokeRect(8.5, 8.5, width - 17, height - 17);
     ctx.restore();
 
     bgCache.canvas = canvas;
-    bgCache.key = `${width}x${height}@${dpr}`;
+    bgCache.key = `${activeThemeId}:${width}x${height}@${dpr}`;
   }
 
   function drawFrostedBackground(ctx, width, height, time) {
     const w = Math.max(1, Math.round(width));
     const h = Math.max(1, Math.round(height));
     const dpr = Math.min(2, (global.devicePixelRatio || 1));
-    const key = `${w}x${h}@${dpr}`;
+    const key = `${activeThemeId}:${w}x${h}@${dpr}`;
 
     if (bgCache.key !== key || !bgCache.canvas) {
       buildFrostedBackgroundCache(w, h, dpr);
@@ -621,7 +816,8 @@
     // Fast 1-call cached frosted pane blit
     ctx.drawImage(bgCache.canvas, 0, 0, w, h);
 
-    // Gentle living winter daylight drift across the frosted glass (ultra-cheap)
+    // Gentle living daylight / northern-lights drift across the frosted glass
+    const theme = getActiveThemeStyle();
     const t = (time || 0) * 0.22;
     const driftX = w * (0.5 + Math.sin(t) * 0.14);
     const driftY = h * (0.24 + Math.cos(t * 0.7) * 0.08);
@@ -629,9 +825,9 @@
 
     ctx.save();
     const caustic = ctx.createRadialGradient(driftX, driftY, r * 0.05, driftX, driftY, r);
-    caustic.addColorStop(0, 'rgba(255, 255, 255, 0.09)');
-    caustic.addColorStop(0.6, 'rgba(244, 250, 255, 0.03)');
-    caustic.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    for (let i = 0; i < theme.causticStops.length; i++) {
+      caustic.addColorStop(theme.causticStops[i][0], theme.causticStops[i][1]);
+    }
     ctx.fillStyle = caustic;
     ctx.fillRect(0, 0, w, h);
     ctx.restore();
@@ -853,12 +1049,13 @@
     // -------------------------------------------------------------------------
     // B. Colored Stained-Glass Outer Halo
     // -------------------------------------------------------------------------
+    const theme = getActiveThemeStyle();
     let palette = null;
     if (isColored) {
       palette = getStainedGlassPalette(leaf.colorHex);
-      const haloAlpha = fillAnim * (0.45 + glowAmt * 0.45);
-      const rx = halfLen * (1.28 + glowAmt * 0.18);
-      const ry = halfWid * (1.65 + glowAmt * 0.25);
+      const haloAlpha = fillAnim * (0.45 + theme.leafColoredHaloBoost + glowAmt * 0.45);
+      const rx = halfLen * (1.28 + theme.leafColoredHaloBoost * 0.4 + glowAmt * 0.18);
+      const ry = halfWid * (1.65 + theme.leafColoredHaloBoost * 0.5 + glowAmt * 0.25);
 
       ctx.save();
       ctx.globalAlpha = clamp(haloAlpha, 0, 1);
@@ -879,11 +1076,11 @@
     traceLeafSilhouette(ctx, leaf, halfLen, halfWid, bend, sprigLeaves);
 
     if (!isColored) {
-      // Subtle semi-opaque frosted-white etched interior
+      // Subtle semi-opaque frosted etched interior adapted to active theme
       const frostFill = ctx.createLinearGradient(-halfLen, -halfWid, halfLen, halfWid);
-      frostFill.addColorStop(0.0, 'rgba(255, 255, 255, 0.22)');
-      frostFill.addColorStop(0.55, 'rgba(255, 255, 255, 0.13)');
-      frostFill.addColorStop(1.0, 'rgba(240, 248, 255, 0.19)');
+      frostFill.addColorStop(0.0, theme.leafUncoloredFill[0]);
+      frostFill.addColorStop(0.55, theme.leafUncoloredFill[1]);
+      frostFill.addColorStop(1.0, theme.leafUncoloredFill[2]);
       ctx.fillStyle = frostFill;
       ctx.fill();
 
@@ -958,7 +1155,7 @@
 
     if (leaf.type === 'sprig') {
       // Main curved connecting twig stem
-      ctx.strokeStyle = isColored ? 'rgba(255, 255, 255, 0.92)' : 'rgba(255, 255, 255, 0.84)';
+      ctx.strokeStyle = isColored ? 'rgba(255, 255, 255, 0.92)' : theme.leafUncoloredStem;
       ctx.lineWidth = 1.25 * lineScale;
       ctx.beginPath();
       ctx.moveTo(-halfLen * 0.88, 0);
@@ -974,25 +1171,25 @@
 
         ctx.beginPath();
         traceBladePath(ctx, sl.halfLen, sl.halfWid, sl.bend, 0.58);
-        ctx.strokeStyle = isColored ? 'rgba(255, 255, 255, 0.94)' : 'rgba(255, 255, 255, 0.88)';
+        ctx.strokeStyle = isColored ? 'rgba(255, 255, 255, 0.94)' : theme.leafUncoloredOutline;
         ctx.lineWidth = 1.2 * lineScale;
         ctx.stroke();
 
-        ctx.strokeStyle = isColored ? 'rgba(255, 255, 255, 0.82)' : 'rgba(255, 255, 255, 0.72)';
+        ctx.strokeStyle = isColored ? 'rgba(255, 255, 255, 0.82)' : theme.leafUncoloredSprigVeins;
         drawBladeVeins(ctx, sl.halfLen, sl.halfWid, sl.bend, 3, true, lineScale * 0.82);
         ctx.restore();
       }
     } else {
       // Single willow or broad leaf crisp etched outline
       traceLeafSilhouette(ctx, leaf, halfLen, halfWid, bend, null);
-      ctx.strokeStyle = isColored ? 'rgba(255, 255, 255, 0.95)' : 'rgba(255, 255, 255, 0.88)';
+      ctx.strokeStyle = isColored ? 'rgba(255, 255, 255, 0.95)' : theme.leafUncoloredOutline;
       ctx.lineWidth = (isColored ? 1.45 : 1.3) * lineScale;
       ctx.stroke();
 
       // Midrib & side veins on top
       const isBroad = leaf.type === 'broad';
       const veinCount = isBroad ? 5 : 8;
-      ctx.strokeStyle = isColored ? 'rgba(255, 255, 255, 0.84)' : 'rgba(255, 255, 255, 0.74)';
+      ctx.strokeStyle = isColored ? 'rgba(255, 255, 255, 0.84)' : theme.leafUncoloredVeins;
       drawBladeVeins(ctx, halfLen, halfWid, bend, veinCount, isBroad, lineScale);
     }
 
@@ -1032,6 +1229,9 @@
   // ---------------------------------------------------------------------------
 
   global.FrostLeaves = {
+    THEMES,
+    setTheme,
+    getTheme,
     generateLayout,
     hitTest,
     drawFrostedBackground,

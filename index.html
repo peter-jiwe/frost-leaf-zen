@@ -10,7 +10,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1424'/%3E%3Cpath d='M16 4C10 10 8 18 16 28C24 18 22 10 16 4Z' fill='%2338bdf8' stroke='%23e0f2fe' stroke-width='1.5'/%3E%3Cline x1='16' y1='7' x2='16' y2='26' stroke='%23ffffff' stroke-width='1.2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body data-theme="frost">
   <!-- Full-screen 2D Frosted-Leaf Stained-Glass Canvas -->
   <main id="game-stage" class="game-stage" aria-label="Frost Leaf Zen Stained-Glass Window">
     <canvas id="frost-canvas"></canvas>
@@ -54,6 +54,10 @@
       </div>
 
       <div class="hud-actions">
+        <button id="btn-theme" class="theme-btn glass-pill" title="Switch Zen Theme (Morning Frost)" aria-label="Switch Zen Theme">
+          <span id="theme-icon" class="theme-icon" aria-hidden="true">❄️</span>
+          <span id="theme-label" class="theme-label">Frost</span>
+        </button>
         <button id="btn-save" class="icon-btn glass-pill" title="Save stained-glass snapshot" aria-label="Save snapshot">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -89,7 +93,7 @@
       </div>
     </aside>
 
-    <!-- Subtle Transient Toast (e.g. Snapshot Saved) -->
+    <!-- Subtle Transient Toast (e.g. Snapshot Saved / Theme / Share Link Copied) -->
     <div id="toast-msg" class="toast-msg glass-pill hidden" role="status" aria-live="polite"></div>
 
     <!-- Bottom Jewel-Tone Color Palette Bar -->
@@ -112,6 +116,13 @@
         <div id="rush-new-best-badge" class="new-best-badge hidden">★ NEW BEST! ★</div>
         <h2 id="rush-modal-title" class="rush-modal-title">RUSH COMPLETE</h2>
         <div class="rush-score-big mono-num" id="modal-final-score">0</div>
+
+        <div id="modal-rank-pill" class="rank-pill">
+          <span id="modal-rank-text">Rank #1 of 15</span>
+          <span class="rank-sep" aria-hidden="true">·</span>
+          <span id="modal-rank-title" class="rank-title">Frost Master</span>
+        </div>
+
         <div class="rush-modal-grid">
           <div class="modal-stat">
             <span class="modal-stat-label">BEST SCORE</span>
@@ -122,9 +133,67 @@
             <span id="modal-leaves-lit" class="modal-stat-val mono-num">0</span>
           </div>
         </div>
+
+        <!-- Compact Ranked Ladder Snippet -->
+        <div id="modal-ladder" class="ladder-box" aria-label="Leaderboard rank"></div>
+
+        <!-- Player Name & Share Action -->
+        <div class="name-row">
+          <label for="rush-player-name" class="name-label">NAME</label>
+          <input id="rush-player-name" class="name-input" type="text" maxlength="18" placeholder="Your name" autocomplete="nickname" />
+        </div>
+
+        <button id="btn-rush-share" class="modal-btn share-btn">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="18" cy="5" r="3"/>
+            <circle cx="6" cy="12" r="3"/>
+            <circle cx="18" cy="19" r="3"/>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+          </svg>
+          <span>Share My Rush Score</span>
+        </button>
+
+        <div id="share-link-preview" class="share-preview hidden">
+          <span id="share-link-text" class="share-preview-url mono-num"></span>
+        </div>
+
         <div class="rush-modal-actions">
           <button id="btn-rush-again" class="modal-btn primary">Play Again</button>
           <button id="btn-rush-zen" class="modal-btn secondary">Back to Zen</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Incoming Shared Rush-Zen Score Card -->
+    <div id="shared-score-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shared-modal-title">
+      <div class="rush-modal-card shared-card glass-panel">
+        <div class="shared-kicker">RUSH-ZEN FROST WINDOW SCORE</div>
+        <h2 id="shared-modal-title" class="shared-player-heading">Player's Score</h2>
+        <div class="rush-score-big mono-num" id="shared-final-score">0</div>
+
+        <div class="rank-pill">
+          <span id="shared-rank-text">Rank #1 of 15</span>
+          <span class="rank-sep" aria-hidden="true">·</span>
+          <span id="shared-rank-title" class="rank-title">Frost Master</span>
+        </div>
+
+        <div class="rush-modal-grid">
+          <div class="modal-stat">
+            <span class="modal-stat-label">LEAVES LIT</span>
+            <span id="shared-leaves-lit" class="modal-stat-val mono-num">0</span>
+          </div>
+          <div class="modal-stat">
+            <span class="modal-stat-label">WINDOW THEME</span>
+            <span id="shared-theme-badge" class="modal-stat-val">❄️ Frost</span>
+          </div>
+        </div>
+
+        <div id="shared-ladder" class="ladder-box" aria-label="Shared score leaderboard"></div>
+
+        <div class="shared-actions">
+          <button id="btn-shared-new-game" class="modal-btn primary full-width">Start a New Game</button>
+          <button id="btn-shared-challenge" class="modal-btn secondary full-width">Challenge in Rush! ⚡</button>
         </div>
       </div>
     </div>
