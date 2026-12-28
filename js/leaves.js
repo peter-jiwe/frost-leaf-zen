@@ -2,7 +2,10 @@
  * Frost Leaf Zen — 2D Frosted-Glass Botanical Leaf Layout & Renderer
  *
  * Exports `window.FrostLeaves`:
- *   - generateLayout(width, height)
+ *   - PATTERN_COUNT (12 distinct starting points on the frosted-leaf pattern)
+ *   - getPatternCount()
+ *   - generateLayout(width, height, patternIndex = 0)
+ *   - captureBackgroundSnapshot(width, height)
  *   - hitTest(leaves, x, y, extraRadius = 14)
  *   - drawFrostedBackground(ctx, width, height, time)
  *   - drawLeaf(ctx, leaf, time)
@@ -86,14 +89,51 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Internal Layout Memory (for negative-space frost berry-dot placement)
+  // Internal Layout Memory & Seamless Master Sheet Cache (12 Starting Points)
   // ---------------------------------------------------------------------------
+
+  const PATTERN_COUNT = 12;
+
+  // 12 well-dispersed starting points (u, v) in [0, 1) x [0, 1) across the
+  // seamless 2.5x2.5 toroidal frosted-film master sheet. Ordered so consecutive
+  // indices jump to distant, non-overlapping regions of the botanical pattern.
+  const PATTERN_OFFSETS = [
+    { u: 0.00, v: 0.00 }, // 1
+    { u: 0.66, v: 0.67 }, // 2
+    { u: 0.33, v: 0.33 }, // 3
+    { u: 0.75, v: 0.00 }, // 4
+    { u: 0.16, v: 0.67 }, // 5
+    { u: 0.58, v: 0.33 }, // 6
+    { u: 0.91, v: 0.67 }, // 7
+    { u: 0.25, v: 0.00 }, // 8
+    { u: 0.83, v: 0.33 }, // 9
+    { u: 0.41, v: 0.67 }, // 10
+    { u: 0.50, v: 0.00 }, // 11
+    { u: 0.08, v: 0.33 }  // 12
+  ];
 
   let lastLayoutLeaves = [];
   let lastLayoutDims = { width: 0, height: 0 };
+  let lastLayoutPatternIndex = 0;
+
+  const masterSheetCache = {
+    key: '',
+    sheet: null
+  };
+
+  function normalizePatternIndex(patternIndex) {
+    if (typeof patternIndex !== 'number' || !Number.isFinite(patternIndex)) {
+      return 0;
+    }
+    return ((Math.floor(patternIndex) % PATTERN_COUNT) + PATTERN_COUNT) % PATTERN_COUNT;
+  }
+
+  function getPatternCount() {
+    return PATTERN_COUNT;
+  }
 
   // ---------------------------------------------------------------------------
-  // 1. generateLayout(width, height)
+  // 1. generateLayout(width, height, patternIndex = 0)
   // ---------------------------------------------------------------------------
 
   function leafCollisionCircles(x, y, angle, length, width, type) {
@@ -134,6 +174,28 @@
     return false;
   }
 
+  function circlesOverlapToroidal(cA, cB, pad, tileW, tileH) {
+    const halfW = tileW * 0.5;
+    const halfH = tileH * 0.5;
+    for (let i = 0; i < cA.length; i++) {
+      const a = cA[i];
+      for (let j = 0; j < cB.length; j++) {
+        const b = cB[j];
+        let dx = a.x - b.x;
+        let dy = a.y - b.y;
+        if (dx > halfW) dx -= tileW;
+        else if (dx < -halfW) dx += tileW;
+        if (dy > halfH) dy -= tileH;
+        else if (dy < -halfH) dy += tileH;
+        const minDist = a.r + b.r + pad;
+        if (dx * dx + dy * dy < minDist * minDist) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   function insidePlayableBounds(x, y, angle, length, width, bounds) {
     const cos = Math.abs(Math.cos(angle));
     const sin = Math.abs(Math.sin(angle));
@@ -147,14 +209,16 @@
     );
   }
 
-  function naturalAngle(x, y, bounds, rand) {
-    // Organic botanical flow inspired by the frosted window film:
-    // mostly upward-sweeping diagonals with gentle natural variation.
-    const nx = (x - bounds.left) / Math.max(1, bounds.width);
-    const ny = (y - bounds.top) / Math.max(1, bounds.height);
-    const wave = Math.sin(nx * Math.PI * 2.1 + ny * Math.PI * 1.4) * 0.55;
+  function naturalAnglePeriodic(x, y, tileW, tileH, rand) {
+    // Seamless periodic botanical flow inspired by the frosted window film:
+    // mostly upward-sweeping diagonals with gentle organic wave variation.
+    const u = x / Math.max(1, tileW);
+    const v = y / Math.max(1, tileH);
+    const wave =
+      Math.sin(u * Math.PI * 4 + v * Math.PI * 2) * 0.48 +
+      Math.cos(u * Math.PI * 2 - v * Math.PI * 4) * 0.22;
     const baseUp = -Math.PI * 0.5; // pointing upward
-    const tilt = (rand() - 0.5) * 2.15 + wave;
+    const tilt = (rand() - 0.5) * 2.1 + wave;
     // Occasionally allow a gentle downward/sideways sprig like the film pattern
     if (rand() < 0.16) {
       return baseUp + tilt + (rand() < 0.5 ? 1.15 : -1.15);
@@ -162,9 +226,159 @@
     return baseUp + tilt;
   }
 
-  function generateLayout(width, height) {
+  function pickLeafType(rand) {
+    const r = rand();
+    if (r < 0.50) return 'willow';
+    if (r < 0.82) return 'broad';
+    return 'sprig';
+  }
+
+  function dimensionsForType(type, cellSize, scaleMul, rand) {
+    const s = cellSize * scaleMul;
+    if (type === 'willow') {
+      const len = s * (1.28 + rand() * 0.34);
+      const wid = len * (0.26 + rand() * 0.07);
+      return { length: len, width: wid };
+    }
+    if (type === 'broad') {
+      const len = s * (0.94 + rand() * 0.26);
+      const wid = len * (0.48 + rand() * 0.11);
+      return { length: len, width: wid };
+    }
+    // sprig (3-leaf botanical cluster)
+    const len = s * (0.96 + rand() * 0.24);
+    const wid = len * (0.72 + rand() * 0.12);
+    return { length: len, width: wid };
+  }
+
+  function getOrBuildMasterSheet(bounds, targetCount, cellSize, breathingPad) {
+    const key = `${Math.round(bounds.width)}x${Math.round(bounds.height)}`;
+    if (masterSheetCache.key === key && masterSheetCache.sheet) {
+      return masterSheetCache.sheet;
+    }
+
+    const tileScale = 2.5;
+    const tileW = bounds.width * tileScale;
+    const tileH = bounds.height * tileScale;
+    const masterTarget = Math.round(targetCount * tileScale * tileScale);
+
+    const seedInt = ((Math.round(bounds.width) * 73856093) ^ (Math.round(bounds.height) * 19349663) ^ 0x5f3759df) >>> 0;
+    const rand = mulberry32(seedInt);
+
+    // Toroidal spatial hash grid for fast O(1) collision checks
+    const gCols = Math.max(4, Math.floor(tileW / (cellSize * 1.9)));
+    const gRows = Math.max(4, Math.floor(tileH / (cellSize * 1.9)));
+    const gCellW = tileW / gCols;
+    const gCellH = tileH / gRows;
+    const buckets = new Array(gCols * gRows);
+    for (let i = 0; i < buckets.length; i++) {
+      buckets[i] = [];
+    }
+
+    const masterLeaves = [];
+    const placedCircles = [];
+
+    function cellIndex(x, y) {
+      const cx = ((Math.floor(x / gCellW) % gCols) + gCols) % gCols;
+      const cy = ((Math.floor(y / gCellH) % gRows) + gRows) % gRows;
+      return { cx, cy };
+    }
+
+    function collidesInGrid(x, y, circles) {
+      const { cx, cy } = cellIndex(x, y);
+      for (let dy = -1; dy <= 1; dy++) {
+        const ny = (cy + dy + gRows) % gRows;
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = (cx + dx + gCols) % gCols;
+          const bucket = buckets[ny * gCols + nx];
+          for (let k = 0; k < bucket.length; k++) {
+            if (circlesOverlapToroidal(circles, placedCircles[bucket[k]], breathingPad, tileW, tileH)) {
+              return true;
+            }
+          }
+        }
+      }
+      return false;
+    }
+
+    function tryPlaceMaster(cx, cy, scaleMul, maxAttempts) {
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        const shrink = 1 - attempt * 0.045;
+        const type = pickLeafType(rand);
+        const dims = dimensionsForType(type, cellSize, scaleMul * Math.max(0.74, shrink), rand);
+        const jitter = cellSize * (0.28 + attempt * 0.06);
+        const x = ((cx + (rand() - 0.5) * jitter) % tileW + tileW) % tileW;
+        const y = ((cy + (rand() - 0.5) * jitter) % tileH + tileH) % tileH;
+        const angle = naturalAnglePeriodic(x, y, tileW, tileH, rand);
+
+        const circles = leafCollisionCircles(x, y, angle, dims.length, dims.width, type);
+        if (!collidesInGrid(x, y, circles)) {
+          const idx = masterLeaves.length;
+          masterLeaves.push({
+            type,
+            x,
+            y,
+            angle,
+            length: dims.length,
+            width: dims.width,
+            seed: rand()
+          });
+          placedCircles.push(circles);
+          const cell = cellIndex(x, y);
+          buckets[cell.cy * gCols + cell.cx].push(idx);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    // Pass 1: Jittered hex-like grid across the seamless toroidal sheet
+    const aspect = tileW / tileH;
+    const cols = Math.max(10, Math.round(Math.sqrt(masterTarget * aspect * 1.06)));
+    const rows = Math.max(10, Math.round((masterTarget / cols) * 1.08));
+    const stepX = tileW / cols;
+    const stepY = tileH / rows;
+
+    const cells = [];
+    for (let r = 0; r < rows; r++) {
+      const rowOffset = (r % 2 === 1) ? stepX * 0.35 : -stepX * 0.12;
+      for (let c = 0; c < cols; c++) {
+        const cx = ((c + 0.5) * stepX + rowOffset * 0.5 + tileW) % tileW;
+        const cy = (r + 0.5) * stepY;
+        cells.push({ cx, cy });
+      }
+    }
+
+    for (let i = cells.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      const tmp = cells[i];
+      cells[i] = cells[j];
+      cells[j] = tmp;
+    }
+
+    for (let i = 0; i < cells.length && masterLeaves.length < masterTarget; i++) {
+      tryPlaceMaster(cells[i].cx, cells[i].cy, 0.96, 5);
+    }
+
+    // Pass 2: Dart-throwing gap filler across the toroidal sheet
+    const maxDarts = Math.round(masterTarget * 5.5);
+    for (let d = 0; d < maxDarts && masterLeaves.length < masterTarget; d++) {
+      const rx = rand() * tileW;
+      const ry = rand() * tileH;
+      const scale = d < maxDarts * 0.5 ? 0.88 : 0.78;
+      tryPlaceMaster(rx, ry, scale, 2);
+    }
+
+    const sheet = { tileW, tileH, leaves: masterLeaves };
+    masterSheetCache.key = key;
+    masterSheetCache.sheet = sheet;
+    return sheet;
+  }
+
+  function generateLayout(width, height, patternIndex) {
     const w = Math.max(280, Math.round(width || 800));
     const h = Math.max(360, Math.round(height || 600));
+    const pIdx = normalizePatternIndex(patternIndex);
 
     // Margins reserved for HUD pills (top ~56px), palette bar (bottom ~80px),
     // pull-cord (right ~44px), and crisp left breathing space.
@@ -186,127 +400,99 @@
     // Aim solidly in the 58..82 leaf sweet spot across mobile & desktop
     const targetCount = clamp(Math.round(58 + area / 36000), 60, 80);
     const cellSize = Math.sqrt(area / targetCount);
+    const breathingPad = clamp(cellSize * 0.055, 2.5, 6.5);
 
-    // Deterministic aesthetic seed per viewport aspect
-    const seedInt = ((w * 73856093) ^ (h * 19349663) ^ 0x5f3759df) >>> 0;
-    const rand = mulberry32(seedInt);
+    const sheet = getOrBuildMasterSheet(bounds, targetCount, cellSize, breathingPad);
+    const offset = PATTERN_OFFSETS[pIdx];
+    const ox = offset.u * sheet.tileW;
+    const oy = offset.v * sheet.tileH;
 
     const leaves = [];
     const placedCircles = [];
-    const breathingPad = clamp(cellSize * 0.055, 2.5, 6.5);
 
-    function pickType() {
-      const r = rand();
-      if (r < 0.50) return 'willow';
-      if (r < 0.82) return 'broad';
-      return 'sprig';
+    // 1. Slice the active starting-point window out of the seamless master film
+    for (let i = 0; i < sheet.leaves.length; i++) {
+      const ml = sheet.leaves[i];
+      const vx = ((ml.x - ox) % sheet.tileW + sheet.tileW) % sheet.tileW;
+      if (vx > bounds.width) continue;
+      const vy = ((ml.y - oy) % sheet.tileH + sheet.tileH) % sheet.tileH;
+      if (vy > bounds.height) continue;
+
+      const x = bounds.left + vx;
+      const y = bounds.top + vy;
+      if (!insidePlayableBounds(x, y, ml.angle, ml.length, ml.width, bounds)) {
+        continue;
+      }
+
+      const circles = leafCollisionCircles(x, y, ml.angle, ml.length, ml.width, ml.type);
+      leaves.push({
+        id: leaves.length,
+        type: ml.type,
+        x,
+        y,
+        angle: ml.angle,
+        length: ml.length,
+        width: ml.width,
+        colorHex: null,
+        glow: 0,
+        fillAnim: 0,
+        shimmer: 0,
+        golden: false,
+        goldenPulse: 0,
+        target: false,
+        missFlash: 0,
+        seed: ml.seed
+      });
+      placedCircles.push(circles);
     }
 
-    function dimensionsForType(type, scaleMul) {
-      const s = cellSize * scaleMul;
-      if (type === 'willow') {
-        const len = s * (1.28 + rand() * 0.34);
-        const wid = len * (0.26 + rand() * 0.07);
-        return { length: len, width: wid };
+    // 2. Gentle border-tucking pass so perimeter margins stay lush where
+    // master-sheet leaves straddled the pane edge
+    const edgeRand = mulberry32(((w * 2654435761) ^ (h * 2246822519) ^ ((pIdx + 1) * 3266489917)) >>> 0);
+    const maxEdgeDarts = 260;
+    for (let d = 0; d < maxEdgeDarts && leaves.length < targetCount; d++) {
+      const rx = bounds.left + edgeRand() * bounds.width;
+      const ry = bounds.top + edgeRand() * bounds.height;
+      const type = pickLeafType(edgeRand);
+      const scale = d < 130 ? 0.88 : 0.78;
+      const dims = dimensionsForType(type, cellSize, scale, edgeRand);
+      const sx = ((rx - bounds.left + ox) % sheet.tileW + sheet.tileW) % sheet.tileW;
+      const sy = ((ry - bounds.top + oy) % sheet.tileH + sheet.tileH) % sheet.tileH;
+      const angle = naturalAnglePeriodic(sx, sy, sheet.tileW, sheet.tileH, edgeRand);
+
+      if (!insidePlayableBounds(rx, ry, angle, dims.length, dims.width, bounds)) {
+        continue;
       }
-      if (type === 'broad') {
-        const len = s * (0.94 + rand() * 0.26);
-        const wid = len * (0.48 + rand() * 0.11);
-        return { length: len, width: wid };
-      }
-      // sprig (3-leaf botanical cluster)
-      const len = s * (0.96 + rand() * 0.24);
-      const wid = len * (0.72 + rand() * 0.12);
-      return { length: len, width: wid };
-    }
 
-    function tryPlace(cx, cy, preferredType, scaleMul, maxAttempts) {
-      for (let attempt = 0; attempt < maxAttempts; attempt++) {
-        const shrink = 1 - attempt * 0.045;
-        const type = attempt === 0 && preferredType ? preferredType : pickType();
-        const dims = dimensionsForType(type, scaleMul * Math.max(0.74, shrink));
-        const jitter = cellSize * (0.28 + attempt * 0.06);
-        const x = cx + (rand() - 0.5) * jitter;
-        const y = cy + (rand() - 0.5) * jitter;
-        const angle = naturalAngle(x, y, bounds, rand);
-
-        if (!insidePlayableBounds(x, y, angle, dims.length, dims.width, bounds)) {
-          continue;
-        }
-
-        const circles = leafCollisionCircles(x, y, angle, dims.length, dims.width, type);
-        let collides = false;
-        for (let k = 0; k < placedCircles.length; k++) {
-          if (circlesOverlap(circles, placedCircles[k], breathingPad)) {
-            collides = true;
-            break;
-          }
-        }
-        if (!collides) {
-          const id = leaves.length;
-          leaves.push({
-            id,
-            type,
-            x,
-            y,
-            angle,
-            length: dims.length,
-            width: dims.width,
-            colorHex: null,
-            glow: 0,
-            fillAnim: 0,
-            shimmer: 0,
-            golden: false,
-            goldenPulse: 0,
-            target: false,
-            missFlash: 0,
-            seed: rand()
-          });
-          placedCircles.push(circles);
-          return true;
+      const circles = leafCollisionCircles(rx, ry, angle, dims.length, dims.width, type);
+      let collides = false;
+      for (let k = 0; k < placedCircles.length; k++) {
+        if (circlesOverlap(circles, placedCircles[k], breathingPad)) {
+          collides = true;
+          break;
         }
       }
-      return false;
-    }
-
-    // Pass 1: Jittered hex-like grid covering the playable pane edge-to-edge
-    const aspect = bounds.width / bounds.height;
-    const cols = Math.max(5, Math.round(Math.sqrt(targetCount * aspect * 1.06)));
-    const rows = Math.max(5, Math.round(targetCount / cols * 1.08));
-    const stepX = bounds.width / cols;
-    const stepY = bounds.height / rows;
-
-    const cells = [];
-    for (let r = 0; r < rows; r++) {
-      const rowOffset = (r % 2 === 1) ? stepX * 0.35 : -stepX * 0.12;
-      for (let c = 0; c < cols; c++) {
-        const cx = bounds.left + (c + 0.5) * stepX + rowOffset * 0.5;
-        const cy = bounds.top + (r + 0.5) * stepY;
-        if (cx > bounds.left + 8 && cx < bounds.right - 8) {
-          cells.push({ cx, cy });
-        }
+      if (!collides) {
+        leaves.push({
+          id: leaves.length,
+          type,
+          x: rx,
+          y: ry,
+          angle,
+          length: dims.length,
+          width: dims.width,
+          colorHex: null,
+          glow: 0,
+          fillAnim: 0,
+          shimmer: 0,
+          golden: false,
+          goldenPulse: 0,
+          target: false,
+          missFlash: 0,
+          seed: edgeRand()
+        });
+        placedCircles.push(circles);
       }
-    }
-
-    // Fisher-Yates shuffle for organic distribution
-    for (let i = cells.length - 1; i > 0; i--) {
-      const j = Math.floor(rand() * (i + 1));
-      const tmp = cells[i];
-      cells[i] = cells[j];
-      cells[j] = tmp;
-    }
-
-    for (let i = 0; i < cells.length && leaves.length < targetCount; i++) {
-      tryPlace(cells[i].cx, cells[i].cy, null, 0.96, 6);
-    }
-
-    // Pass 2: Dart-throwing gap filler to reach targetCount (~58-80) cleanly
-    const maxDarts = 900;
-    for (let d = 0; d < maxDarts && leaves.length < targetCount; d++) {
-      const rx = bounds.left + rand() * bounds.width;
-      const ry = bounds.top + rand() * bounds.height;
-      const scale = d < 400 ? 0.88 : 0.78;
-      tryPlace(rx, ry, null, scale, 3);
     }
 
     // Sort lightly by y so subtle overlap/glow layering looks natural
@@ -318,7 +504,8 @@
     // Remember layout so drawFrostedBackground can tuck berry-dots in negative space
     lastLayoutLeaves = leaves;
     lastLayoutDims = { width: w, height: h };
-    // Invalidate background cache so decorative dots align with the fresh layout
+    lastLayoutPatternIndex = pIdx;
+    // Invalidate background cache so decorative dots align with the fresh starting point
     bgCache.key = '';
 
     return leaves;
@@ -747,7 +934,7 @@
     }
 
     // 4. Delicate unclickable etched white berry-dot clusters & tiny florets in negative space
-    const rand = mulberry32(((width * 919) ^ (height * 353) ^ 0x9e3779b9) >>> 0);
+    const rand = mulberry32(((width * 919) ^ (height * 353) ^ ((lastLayoutPatternIndex + 1) * 0x9e3779b9)) >>> 0);
     const hasLayout =
       lastLayoutLeaves.length > 0 &&
       Math.abs(lastLayoutDims.width - width) < 4 &&
@@ -813,14 +1000,32 @@
     ctx.restore();
 
     bgCache.canvas = canvas;
-    bgCache.key = `${activeThemeId}:${width}x${height}@${dpr}`;
+    bgCache.key = `${activeThemeId}:p${lastLayoutPatternIndex}:${width}x${height}@${dpr}`;
+  }
+
+  function captureBackgroundSnapshot(width, height) {
+    const w = Math.max(1, Math.round(width));
+    const h = Math.max(1, Math.round(height));
+    const dpr = Math.min(2, (global.devicePixelRatio || 1));
+    const key = `${activeThemeId}:p${lastLayoutPatternIndex}:${w}x${h}@${dpr}`;
+
+    if (bgCache.key !== key || !bgCache.canvas) {
+      buildFrostedBackgroundCache(w, h, dpr);
+    }
+
+    const snap = document.createElement('canvas');
+    snap.width = bgCache.canvas.width;
+    snap.height = bgCache.canvas.height;
+    const sctx = snap.getContext('2d');
+    sctx.drawImage(bgCache.canvas, 0, 0);
+    return snap;
   }
 
   function drawFrostedBackground(ctx, width, height, time) {
     const w = Math.max(1, Math.round(width));
     const h = Math.max(1, Math.round(height));
     const dpr = Math.min(2, (global.devicePixelRatio || 1));
-    const key = `${activeThemeId}:${w}x${h}@${dpr}`;
+    const key = `${activeThemeId}:p${lastLayoutPatternIndex}:${w}x${h}@${dpr}`;
 
     if (bgCache.key !== key || !bgCache.canvas) {
       buildFrostedBackgroundCache(w, h, dpr);
@@ -1322,9 +1527,12 @@
 
   global.FrostLeaves = {
     THEMES,
+    PATTERN_COUNT,
+    getPatternCount,
     setTheme,
     getTheme,
     generateLayout,
+    captureBackgroundSnapshot,
     hitTest,
     drawFrostedBackground,
     drawLeaf

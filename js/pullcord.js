@@ -395,11 +395,11 @@
         ctx.font = '600 9.5px system-ui, -apple-system, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(ready ? 'CLEAR!' : 'PULL', ringX, ringY - 4);
+        ctx.fillText(ready ? 'FRESH!' : 'PULL', ringX, ringY - 4);
 
         ctx.fillStyle = ready ? '#fde68a' : 'rgba(203, 213, 225, 0.85)';
         ctx.font = '500 8px system-ui, -apple-system, sans-serif';
-        ctx.fillText(ready ? 'release' : 'to clear', ringX, ringY + 6.5);
+        ctx.fillText(ready ? 'release' : 'new pane', ringX, ringY + 6.5);
 
         ctx.restore();
       }

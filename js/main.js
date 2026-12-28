@@ -42,6 +42,7 @@
   const STORAGE_THEME_KEY = 'frostLeafZen_theme';
   const STORAGE_NAME_KEY = 'frostLeafZen_playerName';
   const STORAGE_LADDER_KEY = 'frostLeafZen_leaderboard';
+  const STORAGE_PATTERN_KEY = 'frostLeafZen_patternIndex';
 
   const RUSH_DURATION = 30.0;
   const RUSH_COMBO_WINDOW = 1.8;
@@ -150,6 +151,8 @@
 
   let leaves = [];
   let zenCompleted = false;
+  let currentPatternIndex = loadNextStartingPatternIndex();
+  let rushRoundsPlayed = 0;
 
   // Pointer & Gesture State
   let activePointerId = null;
@@ -164,7 +167,7 @@
   const shimmerQueue = []; // { leaf, triggerAt }
 
   let shimmerWaveSweep = null; // { progress: 0..1 }
-  let frostWipe = null; // { y, prevY, duration, elapsed, onDone }
+  let frostWipe = null; // { y, prevY, duration, elapsed, oldLeaves, nextLeaves, oldBgCanvas, onDone }
 
   // Rush Mode State
   let rushActive = false;
@@ -235,6 +238,48 @@
     } catch (_err) {
       // Ignore storage errors
     }
+  }
+
+  function getPatternCount() {
+    const leavesAPI = getLeavesAPI();
+    if (leavesAPI && typeof leavesAPI.getPatternCount === 'function') {
+      return leavesAPI.getPatternCount();
+    }
+    return 12;
+  }
+
+  function savePatternIndex(idx) {
+    try {
+      window.localStorage.setItem(STORAGE_PATTERN_KEY, String(idx));
+    } catch (_err) {
+      // Ignore storage errors
+    }
+  }
+
+  function loadNextStartingPatternIndex() {
+    const count = getPatternCount();
+    try {
+      const raw = window.localStorage.getItem(STORAGE_PATTERN_KEY);
+      if (raw !== null) {
+        const parsed = parseInt(raw, 10);
+        if (Number.isFinite(parsed)) {
+          const next = ((parsed + 1) % count + count) % count;
+          savePatternIndex(next);
+          return next;
+        }
+      }
+    } catch (_err) {
+      // Ignore storage errors
+    }
+    savePatternIndex(0);
+    return 0;
+  }
+
+  function advancePatternIndex() {
+    const count = getPatternCount();
+    currentPatternIndex = ((currentPatternIndex + 1) % count + count) % count;
+    savePatternIndex(currentPatternIndex);
+    return currentPatternIndex;
   }
 
   function sanitizeName(raw) {
@@ -561,7 +606,7 @@
 
     const leavesAPI = getLeavesAPI();
     if (leavesAPI && typeof leavesAPI.generateLayout === 'function') {
-      const nextLeaves = leavesAPI.generateLayout(width, height) || [];
+      const nextLeaves = leavesAPI.generateLayout(width, height, currentPatternIndex) || [];
 
       if (preserveColors && prevLeaves.length > 0 && nextLeaves.length > 0 && prevWidth > 0 && prevHeight > 0) {
         const coloredPrev = prevLeaves.filter((l) => l.colorHex);
@@ -616,6 +661,10 @@
       const hDiff = Math.abs(window.innerHeight - height);
       if (wDiff < 2 && hDiff < 48) {
         return;
+      }
+      if (frostWipe) {
+        leaves = frostWipe.nextLeaves || leaves;
+        frostWipe = null;
       }
       initCanvasAndLayout(true);
       if (mode === 'rush' && rushActive) {
@@ -971,22 +1020,43 @@
     }
   }
 
-  function triggerFrostWipe(onComplete) {
+  function triggerFrostWipe(onComplete, announcePattern) {
+    if (frostWipe) return;
     shimmerQueue.length = 0;
     zenCompleted = false;
     zenBanner.classList.add('hidden');
+
+    const leavesAPI = getLeavesAPI();
+    const oldLeaves = leaves;
+    let oldBgCanvas = null;
+    let nextLeaves = leaves;
+
+    if (leavesAPI && typeof leavesAPI.generateLayout === 'function') {
+      if (typeof leavesAPI.captureBackgroundSnapshot === 'function') {
+        oldBgCanvas = leavesAPI.captureBackgroundSnapshot(width, height);
+      }
+      advancePatternIndex();
+      nextLeaves = leavesAPI.generateLayout(width, height, currentPatternIndex) || [];
+    }
 
     frostWipe = {
       y: 0,
       prevY: -20,
       duration: 0.72,
       elapsed: 0,
+      oldLeaves,
+      nextLeaves,
+      oldBgCanvas,
       onDone: onComplete || null,
     };
 
     const audio = getAudioAPI();
     if (audio && typeof audio.playFrostWipe === 'function') {
       audio.playFrostWipe();
+    }
+
+    if (announcePattern) {
+      showToast(`Fresh frost pane ${currentPatternIndex + 1} / ${getPatternCount()} ❄️`, 1500);
     }
   }
 
@@ -1180,6 +1250,16 @@
     rushModal.classList.add('hidden');
     if (shareLinkPreview) shareLinkPreview.classList.add('hidden');
     zenBanner.classList.add('hidden');
+
+    if (rushRoundsPlayed > 0) {
+      const leavesAPI = getLeavesAPI();
+      if (leavesAPI && typeof leavesAPI.generateLayout === 'function') {
+        advancePatternIndex();
+        leaves = leavesAPI.generateLayout(width, height, currentPatternIndex) || [];
+      }
+    }
+    rushRoundsPlayed += 1;
+
     clearAllLeavesImmediate();
     ensureRushTargets();
 
@@ -1217,7 +1297,13 @@
         audio.playShimmerWave();
       }
 
-      clearAllLeavesImmediate();
+      const leavesAPI = getLeavesAPI();
+      if (leavesAPI && typeof leavesAPI.generateLayout === 'function') {
+        advancePatternIndex();
+        leaves = leavesAPI.generateLayout(width, height, currentPatternIndex) || [];
+      } else {
+        clearAllLeavesImmediate();
+      }
       ensureRushTargets();
       return true;
     }
@@ -1478,7 +1564,7 @@
             ensureRushTargets();
           }
           updateZenHud();
-        });
+        }, true);
       }
     }
 
@@ -1541,23 +1627,11 @@
 
       spawnFrostPixels(frostWipe.y, 4);
 
-      for (let i = 0; i < leaves.length; i++) {
-        const l = leaves[i];
-        if ((l.colorHex || l.target || l.golden) && l.y <= frostWipe.y) {
-          l.colorHex = null;
-          l.fillAnim = 0;
-          l.glow = 0;
-          l.shimmer = 0;
-          l.golden = false;
-          l.target = false;
-          l.missFlash = 0;
-        }
-      }
-      updateZenHud();
-
       if (t >= 1) {
+        leaves = frostWipe.nextLeaves || leaves;
         const cb = frostWipe.onDone;
         frostWipe = null;
+        updateZenHud();
         if (cb) cb();
       }
     }
@@ -1626,16 +1700,54 @@
     ctx.scale(dpr, dpr);
 
     const leavesAPI = getLeavesAPI();
-    if (leavesAPI && typeof leavesAPI.drawFrostedBackground === 'function') {
-      leavesAPI.drawFrostedBackground(ctx, width, height, simTime);
-    } else {
-      ctx.fillStyle = '#0e1a2b';
-      ctx.fillRect(0, 0, width, height);
-    }
+    if (frostWipe && leavesAPI && typeof leavesAPI.drawLeaf === 'function') {
+      const wy = Math.max(0, Math.min(height, frostWipe.y));
 
-    if (leavesAPI && typeof leavesAPI.drawLeaf === 'function') {
-      for (let i = 0; i < leaves.length; i++) {
-        leavesAPI.drawLeaf(ctx, leaves[i], simTime);
+      // Below wipe line: outgoing pane (old background + old painted/unpainted leaves)
+      if (wy < height) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, wy, width, height - wy);
+        ctx.clip();
+        if (frostWipe.oldBgCanvas) {
+          ctx.drawImage(frostWipe.oldBgCanvas, 0, 0, width, height);
+        } else if (typeof leavesAPI.drawFrostedBackground === 'function') {
+          leavesAPI.drawFrostedBackground(ctx, width, height, simTime);
+        }
+        const oldList = frostWipe.oldLeaves || [];
+        for (let i = 0; i < oldList.length; i++) {
+          leavesAPI.drawLeaf(ctx, oldList[i], simTime);
+        }
+        ctx.restore();
+      }
+
+      // Above wipe line: freshly revealed starting-point pattern
+      if (wy > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, width, wy);
+        ctx.clip();
+        if (typeof leavesAPI.drawFrostedBackground === 'function') {
+          leavesAPI.drawFrostedBackground(ctx, width, height, simTime);
+        }
+        const nextList = frostWipe.nextLeaves || [];
+        for (let i = 0; i < nextList.length; i++) {
+          leavesAPI.drawLeaf(ctx, nextList[i], simTime);
+        }
+        ctx.restore();
+      }
+    } else {
+      if (leavesAPI && typeof leavesAPI.drawFrostedBackground === 'function') {
+        leavesAPI.drawFrostedBackground(ctx, width, height, simTime);
+      } else {
+        ctx.fillStyle = '#0e1a2b';
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      if (leavesAPI && typeof leavesAPI.drawLeaf === 'function') {
+        for (let i = 0; i < leaves.length; i++) {
+          leavesAPI.drawLeaf(ctx, leaves[i], simTime);
+        }
       }
     }
 
@@ -1781,7 +1893,7 @@
 
     btnZenSave.addEventListener('click', saveSnapshotPNG);
     btnZenNew.addEventListener('click', () => {
-      triggerFrostWipe(() => updateZenHud());
+      triggerFrostWipe(() => updateZenHud(), true);
     });
     btnZenDismiss.addEventListener('click', () => {
       zenBanner.classList.add('hidden');
